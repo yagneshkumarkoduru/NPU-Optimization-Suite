@@ -180,10 +180,11 @@ GitHub: [@yagneshkumarkoduru](https://github.com/yagneshkumarkoduru)
 Portfolio: [yagneshkumarkoduru.vercel.app](https://yagneshkumarkoduru.vercel.app/)  
 
 ```bibtex
-@article{koduru2026npu,
+@misc{koduru2026npu,
   author = {Koduru, Yagnesh Kumar},
-  title = {NPU Optimization Suite: Unified Hardware-Aware Compiler for Domain-Specific Neural Accelerators},
-  journal = {IEEE Micro},
-  year = {2026}
+  title  = {NPU Optimization Suite: Unified Hardware-Aware Compiler for Domain-Specific Neural Accelerators},
+  year   = {2026},
+  note   = {Research manuscript draft; not peer reviewed},
+  url    = {https://github.com/yagneshkumarkoduru/NPU-Optimization-Suite}
 }
 ```
