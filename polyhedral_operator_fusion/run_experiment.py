@@ -259,7 +259,9 @@ def main() -> None:
         seed = base_seed + 239 + idx * 37
         candidate = quantum_apr_builder(seed)
         candidate_penalties = candidate.metadata.get("final_penalties", apr_warm.get())
-        candidate_eval = evaluate(candidate.order, candidate_penalties)
+        # Canonical scoring uses the same fixed penalty table as every other
+        # strategy; the APR-adapted penalties stay in the trial metadata for audit.
+        candidate_eval = evaluate(candidate.order, baseline_penalties)
         candidate_rank = rank_score(candidate_eval)
         quantum_apr_trials.append(
             {
@@ -268,6 +270,8 @@ def main() -> None:
                 "rank_score": candidate_rank,
                 "cost": candidate_eval["breakdown"]["total_cost"],
                 "feasibility": candidate_eval["feasibility"],
+                "selection_penalties": baseline_penalties,
+                "apr_final_penalties": candidate_penalties,
             }
         )
         if candidate_rank < quantum_apr_rank:

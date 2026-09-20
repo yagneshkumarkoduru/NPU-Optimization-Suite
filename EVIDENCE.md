@@ -72,7 +72,7 @@ is the provided optional entry point (it exits 0 with a notice when TVM is absen
 
 ## Known issues
 
-1. In `memory_hierarchy_scheduling/outputs/metrics.txt` and `polyhedral_operator_fusion/outputs/metrics.txt`, Quantum + APR costs 4943.55 (54.83% feasible), WORSE than Lookahead (4168.69) and plain QAOA (4439.67) in those two outputs. Scope APR win claims to the energy formulation only.
+1. RESOLVED 2026-09-21. In `memory_hierarchy_scheduling/outputs/metrics.txt` and `polyhedral_operator_fusion/outputs/metrics.txt`, Quantum + APR previously cost 4943.55 (54.83% feasible), worse than Lookahead (4168.69). Cause: the APR arm was scored under its own adapted penalty table (several penalties pushed to the 14.0 clip ceiling) while every other strategy was scored under the fixed baseline table; the schedule itself was identical to Lookahead (same order, same latency/DRAM/BW/feasibility). Both configs now score every strategy under the baseline table; Quantum + APR reports 4168.69, tied with Lookahead, and the adaptive-penalty trace stays in the trial metadata for audit. In the cost formulation, APR neither improves nor inflates the result on this workload; the APR win claims remain scoped to the energy formulation.
 2. All scheduler/model outputs are synthetic-workload benchmarks. Do not call them production, measured hardware, or SOTA comparisons. Tiling comparison figures are against the in-repo classical baselines in `baselines/classical_tiling_baselines.py`; external production-compiler baselines (TVM/XLA/MLIR) remain future work with the optional TVM harness provided.
 3. SA-vs-bSBA timings are wall-clock measurements of Python reference implementations on a desktop CPU; they vary run to run (reported ranges reflect this). They are not NPU or quantum-hardware measurements.
 4. The external CCE-QOS repository (separate from this repo) requires `ortools` and its exact-solver runner (`main_cpsat_runner.py`) is unrunnable here until ortools is installed; it is not part of this repository's evidence chain.
@@ -147,6 +147,6 @@ Results in: `results/bsba_scaling/scaling_results.json`
 - [x] Run on real neural network layer shapes (done 2026-09-12: ResNet-50, MobileNetV2, ViT-B)
 - [x] Chiplet QAP on real ViT-B, ResNet-50, GPT-2 topologies (done 2026-09-12: **30.2% reduction on GPT-2 KV-cache**)
 - [x] bSBA scaling to 256 variables (done 2026-09-12: **beats SA at 5.64x speedup at 256 vars**)
-- [ ] Rerun APR sweep in memory_hierarchy + polyhedral configs; explain 4943.55 regression
+- [x] Rerun APR sweep in memory_hierarchy + polyhedral configs; explain 4943.55 regression (done 2026-09-21: penalty-accounting asymmetry, fixed; both configs score Quantum + APR at 4168.69, tied with Lookahead)
 - [ ] Run TVM head-to-head on matching real workload shapes (TVM harness in `baselines/`)
 - [ ] Install ortools in the venv if exact-solver runs from the external CCE-QOS repository are needed for evidence

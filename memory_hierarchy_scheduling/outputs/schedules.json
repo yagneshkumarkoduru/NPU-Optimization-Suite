@@ -1334,19 +1334,51 @@
           {
             "trial": 1,
             "seed": 256,
-            "rank_score": 4877.749411923667,
-            "cost": 4943.550506616695,
-            "feasibility": 0.5483424557752341
+            "rank_score": 4102.890084755709,
+            "cost": 4168.691179448737,
+            "feasibility": 0.5483424557752341,
+            "selection_penalties": {
+              "sram_capacity": 1.0,
+              "bandwidth_capacity": 1.0,
+              "dependency_conflict": 1.0,
+              "dram_pressure": 1.0,
+              "memory_bank_conflict": 0.9,
+              "bandwidth_imbalance": 0.8
+            },
+            "apr_final_penalties": {
+              "sram_capacity": 1.640492685495548,
+              "bandwidth_capacity": 14.0,
+              "dependency_conflict": 1.0,
+              "dram_pressure": 14.0,
+              "memory_bank_conflict": 14.0,
+              "bandwidth_imbalance": 14.0
+            }
           },
           {
             "trial": 2,
             "seed": 293,
-            "rank_score": 4877.749411923667,
-            "cost": 4943.550506616695,
-            "feasibility": 0.5483424557752341
+            "rank_score": 4102.890084755709,
+            "cost": 4168.691179448737,
+            "feasibility": 0.5483424557752341,
+            "selection_penalties": {
+              "sram_capacity": 1.0,
+              "bandwidth_capacity": 1.0,
+              "dependency_conflict": 1.0,
+              "dram_pressure": 1.0,
+              "memory_bank_conflict": 0.9,
+              "bandwidth_imbalance": 0.8
+            },
+            "apr_final_penalties": {
+              "sram_capacity": 1.640492685495548,
+              "bandwidth_capacity": 14.0,
+              "dependency_conflict": 1.0,
+              "dram_pressure": 14.0,
+              "memory_bank_conflict": 14.0,
+              "bandwidth_imbalance": 14.0
+            }
           }
         ],
-        "selected_rank_score": 4877.749411923667
+        "selected_rank_score": 4102.890084755709
       },
       "evaluation": {
         "breakdown": {
@@ -1356,8 +1388,8 @@
           "pipeline_stalls": 227.42065574926932,
           "fusion_gain": 245.788,
           "parallelism_loss": 828.7011383161512,
-          "penalty_cost": 831.4265855104928,
-          "total_cost": 4943.550506616695
+          "penalty_cost": 56.56725834253507,
+          "total_cost": 4168.691179448737
         },
         "memory": {
           "dram_access": 1649.04,
@@ -1505,7 +1537,7 @@
     },
     "Quantum + APR": {
       "strategy": "Quantum + APR",
-      "total_cost": 4943.551,
+      "total_cost": 4168.691,
       "latency": 3390.814,
       "DRAM_usage": 1649.04,
       "bandwidth_utilization": 88.09,

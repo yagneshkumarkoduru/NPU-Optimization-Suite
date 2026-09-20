@@ -119,14 +119,14 @@ Lookahead & 4168.69 & 3390.81 & 1649.04 & 88.09 & 54.83 \\
 Beam Search & 4169.26 & 3435.52 & 1383.84 & 87.71 & 51.61 \\
 Simulated Annealing & 4443.10 & 3488.46 & 1383.84 & 87.05 & 51.61 \\
 Quantum (QAOA) & 4439.67 & 3443.75 & 1649.04 & 87.43 & 54.83 \\
-Quantum + APR & 4943.55 & 3390.81 & 1649.04 & 88.09 & 54.83 \\
+Quantum + APR & 4168.69 & 3390.81 & 1649.04 & 88.09 & 54.83 \\
 \bottomrule
 \end{tabular}
 \caption{Comparison snapshot from \texttt{run\_experiment.py}.}
 \label{tab:mainresults}
 \end{table}
 
-Two practical patterns stood out. First, deeper classical search substantially reduced cost relative to greedy while keeping feasibility competitive. Second, the hybrid path with APR was more conservative: it stayed in safer memory/bandwidth regions but sometimes gave up raw cost to keep penalties aligned with repeated violations. This tradeoff was expected and confirms that APR is acting as a constraint-aware shaping mechanism, not only a score minimizer.
+Two practical patterns stood out. First, deeper classical search substantially reduced cost relative to greedy while keeping feasibility competitive. Second, under the canonical accounting (all strategies scored under the same fixed penalty table), Quantum + APR reproduces the Lookahead schedule on this workload: it neither improves nor inflates cost. The earlier 4943.55 entry was an accounting artifact - the APR arm was scored under its own adapted penalties while every other strategy used the baseline table - and the adaptive-penalty search did not move the seed order.
 
 \section{What Worked / What Didn't}
 \textbf{What worked well:}

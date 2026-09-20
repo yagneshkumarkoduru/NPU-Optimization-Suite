@@ -128,7 +128,7 @@ Lookahead & 4168.69 & 3390.81 & 1649.04 & 88.09 & 287.72 & 54.83 \\
 Beam Search & 4169.26 & 3435.52 & 1383.84 & 87.71 & 332.39 & 51.61 \\
 Annealing & 4443.10 & 3488.46 & 1383.84 & 87.05 & 385.31 & 51.61 \\
 Quantum & 4439.67 & 3443.75 & 1649.04 & 87.43 & 340.64 & 54.83 \\
-Quantum + APR & 4943.55 & 3390.81 & 1649.04 & 88.09 & 287.72 & 54.83 \\
+Quantum + APR & 4168.69 & 3390.81 & 1649.04 & 88.09 & 287.72 & 54.83 \\
 \bottomrule
 \end{tabular}
 \caption{Comparison from current repository run.}
@@ -139,7 +139,7 @@ Quantum + APR & 4943.55 & 3390.81 & 1649.04 & 88.09 & 287.72 & 54.83 \\
     \item Lookahead is the best total-cost strategy in this run and ties best latency.
     \item Beam reduces DRAM compared to Lookahead, but its congestion/stall burden is higher, so total cost ends up nearly the same.
     \item Quantum baseline improves over Greedy but does not beat the strongest classical candidate on this workload.
-    \item Quantum+APR improves constraint behavior vs Quantum baseline (lower idle and lower bandwidth+stall burden), but total cost rises because APR pushes several penalties to the clip ceiling, so \texttt{penalty\_cost} dominates.
+    \item Quantum+APR matches Lookahead exactly on this workload once every strategy is scored under the same fixed penalty table; the earlier cost inflation (4943.55) came from scoring the APR arm under its own adapted penalties, not from a worse schedule.
 \end{itemize}
 
 \section{Ablation Study}
