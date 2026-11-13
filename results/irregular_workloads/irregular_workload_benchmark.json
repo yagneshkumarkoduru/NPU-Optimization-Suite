@@ -1,0 +1,291 @@
+{
+  "description": "Polyhedral vs greedy power-of-two tiling on irregular and non-power-of-two loop nests",
+  "sram_budget_kb": 64,
+  "dtype": "INT8 A/B (1 B), INT32 C (4 B) per documented engine model",
+  "tile_search": "all integer sizes step 8 up to 256, DRAM-traffic minimization objective",
+  "class": "BENCHMARK (analytical DRAM-traffic model, no hardware)",
+  "category_avg_advantage_pct": {
+    "non-pow2-gemm": 26.69,
+    "irregular-loop-nest": 11.71,
+    "non-square-attention": -31.22,
+    "pow2-control": 36.36
+  },
+  "irregular_mean_advantage_pct": 19.2,
+  "irregular_target_pct": 10.0,
+  "irregular_target_met": true,
+  "workloads": [
+    {
+      "name": "np2-gemm-1000x768x512",
+      "category": "non-pow2-gemm",
+      "M": 1000,
+      "N": 768,
+      "K": 512,
+      "untiled_gb": 0.789504,
+      "greedy_pow2": {
+        "tiles": [
+          128,
+          64,
+          64
+        ],
+        "footprint_kb": 44.0,
+        "dram_gb": 0.012288,
+        "reduction_x": 64.25
+      },
+      "engine_pow2": {
+        "tiles": [
+          64,
+          128,
+          128
+        ],
+        "footprint_kb": 56.0,
+        "dram_gb": 0.012288,
+        "reduction_x": 64.25
+      },
+      "polyhedral_traffic_optimal": {
+        "tiles": [
+          120,
+          128,
+          8
+        ],
+        "footprint_kb": 61.94,
+        "dram_gb": 0.0094208,
+        "reduction_x": 83.804
+      },
+      "polyhedral_advantage_vs_greedy_pct": 30.43
+    },
+    {
+      "name": "np2-gemm-512x384x256",
+      "category": "non-pow2-gemm",
+      "M": 512,
+      "N": 384,
+      "K": 256,
+      "untiled_gb": 0.101449728,
+      "greedy_pow2": {
+        "tiles": [
+          128,
+          64,
+          64
+        ],
+        "footprint_kb": 44.0,
+        "dram_gb": 0.00196608,
+        "reduction_x": 51.6
+      },
+      "engine_pow2": {
+        "tiles": [
+          64,
+          128,
+          128
+        ],
+        "footprint_kb": 56.0,
+        "dram_gb": 0.00196608,
+        "reduction_x": 51.6
+      },
+      "polyhedral_traffic_optimal": {
+        "tiles": [
+          120,
+          128,
+          8
+        ],
+        "footprint_kb": 61.94,
+        "dram_gb": 0.001599078,
+        "reduction_x": 63.443
+      },
+      "polyhedral_advantage_vs_greedy_pct": 22.95
+    },
+    {
+      "name": "dilated-conv-im2col-56x56",
+      "category": "irregular-loop-nest",
+      "M": 3136,
+      "N": 64,
+      "K": 288,
+      "untiled_gb": 0.11640832,
+      "greedy_pow2": {
+        "tiles": [
+          128,
+          64,
+          64
+        ],
+        "footprint_kb": 44.0,
+        "dram_gb": 0.002157568,
+        "reduction_x": 53.953
+      },
+      "engine_pow2": {
+        "tiles": [
+          128,
+          64,
+          128
+        ],
+        "footprint_kb": 56.0,
+        "dram_gb": 0.002157568,
+        "reduction_x": 53.953
+      },
+      "polyhedral_traffic_optimal": {
+        "tiles": [
+          240,
+          64,
+          8
+        ],
+        "footprint_kb": 62.38,
+        "dram_gb": 0.001946829,
+        "reduction_x": 59.794
+      },
+      "polyhedral_advantage_vs_greedy_pct": 10.82
+    },
+    {
+      "name": "strided-access-2048x128x96",
+      "category": "irregular-loop-nest",
+      "M": 2048,
+      "N": 128,
+      "K": 96,
+      "untiled_gb": 0.051380224,
+      "greedy_pow2": {
+        "tiles": [
+          128,
+          64,
+          64
+        ],
+        "footprint_kb": 44.0,
+        "dram_gb": 0.0016384,
+        "reduction_x": 31.36
+      },
+      "engine_pow2": {
+        "tiles": [
+          64,
+          128,
+          64
+        ],
+        "footprint_kb": 44.0,
+        "dram_gb": 0.0016384,
+        "reduction_x": 31.36
+      },
+      "polyhedral_traffic_optimal": {
+        "tiles": [
+          120,
+          128,
+          8
+        ],
+        "footprint_kb": 61.94,
+        "dram_gb": 0.001454899,
+        "reduction_x": 35.315
+      },
+      "polyhedral_advantage_vs_greedy_pct": 12.61
+    },
+    {
+      "name": "attention-decode-8x64",
+      "category": "non-square-attention",
+      "M": 8,
+      "N": 64,
+      "K": 64,
+      "untiled_gb": 6.7584e-05,
+      "greedy_pow2": {
+        "tiles": [
+          16,
+          64,
+          64
+        ],
+        "footprint_kb": 9.0,
+        "dram_gb": 4.608e-06,
+        "reduction_x": 14.667
+      },
+      "engine_pow2": {
+        "tiles": [
+          16,
+          16,
+          16
+        ],
+        "footprint_kb": 1.5,
+        "dram_gb": 6.144e-06,
+        "reduction_x": 11.0
+      },
+      "polyhedral_traffic_optimal": {
+        "tiles": [
+          8,
+          64,
+          8
+        ],
+        "footprint_kb": 2.56,
+        "dram_gb": 6.656e-06,
+        "reduction_x": 10.154
+      },
+      "polyhedral_advantage_vs_greedy_pct": -30.77
+    },
+    {
+      "name": "attention-decode-12x80",
+      "category": "non-square-attention",
+      "M": 12,
+      "N": 80,
+      "K": 80,
+      "untiled_gb": 0.00015744,
+      "greedy_pow2": {
+        "tiles": [
+          16,
+          64,
+          64
+        ],
+        "footprint_kb": 9.0,
+        "dram_gb": 9.84e-06,
+        "reduction_x": 16.0
+      },
+      "engine_pow2": {
+        "tiles": [
+          16,
+          16,
+          16
+        ],
+        "footprint_kb": 1.5,
+        "dram_gb": 1.344e-05,
+        "reduction_x": 11.714
+      },
+      "polyhedral_traffic_optimal": {
+        "tiles": [
+          8,
+          80,
+          8
+        ],
+        "footprint_kb": 3.19,
+        "dram_gb": 1.44e-05,
+        "reduction_x": 10.933
+      },
+      "polyhedral_advantage_vs_greedy_pct": -31.67
+    },
+    {
+      "name": "pow2-baseline-1024",
+      "category": "pow2-control",
+      "M": 1024,
+      "N": 1024,
+      "K": 1024,
+      "untiled_gb": 2.151677952,
+      "greedy_pow2": {
+        "tiles": [
+          128,
+          64,
+          64
+        ],
+        "footprint_kb": 44.0,
+        "dram_gb": 0.029360128,
+        "reduction_x": 73.286
+      },
+      "engine_pow2": {
+        "tiles": [
+          64,
+          128,
+          128
+        ],
+        "footprint_kb": 56.0,
+        "dram_gb": 0.029360128,
+        "reduction_x": 73.286
+      },
+      "polyhedral_traffic_optimal": {
+        "tiles": [
+          120,
+          128,
+          8
+        ],
+        "footprint_kb": 61.94,
+        "dram_gb": 0.021530761,
+        "reduction_x": 99.935
+      },
+      "polyhedral_advantage_vs_greedy_pct": 36.36
+    }
+  ]
+}

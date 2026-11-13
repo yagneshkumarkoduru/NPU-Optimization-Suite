@@ -1,15 +1,16 @@
 """
 bSBA scaling benchmark: quality and speed on Ising instances of 32, 64, 128, 256 vars.
-Uses the bSBA implementation from the unified NPU compiler.
+The bSBA variant under test is the one implemented in this file; its energy
+convention matches the unified compiler's Ising model.
 """
 import sys, json, time, pathlib, statistics
 import numpy as np
 
-sys.path.insert(0, r'C:\Research\NPU-Optimization-Suite')
-sys.path.insert(0, r'C:\Research\NPU-Optimization-Suite\unified_pipeline')
-
-# Import bSBA from the unified compiler
-from unified_npu_compiler import UnifiedNPUCompiler
+# Resolve the repository root relative to this file (the earlier hardcoded
+# absolute path did not exist).
+_ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_ROOT))
+sys.path.insert(0, str(_ROOT / "unified_pipeline"))
 
 def make_random_ising(n, seed=42):
     rng = np.random.default_rng(seed)
@@ -41,6 +42,12 @@ def simulated_annealing(J, n_sweeps=400, seed=42):
     return best_E, best_x
 
 def bsba_single(J, n_steps=150, seed=42):
+    """Ballistic simulated bifurcation on the Ising problem.
+
+    Energy convention: E(x) = -0.5 x^T J x (see ising_energy), so the energy
+    gradient is -J x and the descent direction is +J x. The earlier version
+    used grad = -J x, which climbs the energy; the sign is fixed here.
+    """
     rng = np.random.default_rng(seed)
     n = len(J)
     x = rng.standard_normal(n)
@@ -48,7 +55,7 @@ def bsba_single(J, n_steps=150, seed=42):
     dt, c0, xi = 0.1, 0.5, 0.7
     c = c0 / n_steps
     for t in range(1, n_steps + 1):
-        grad = -J @ x
+        grad = J @ x  # descent direction for E = -0.5 x^T J x
         x += dt * v
         v += dt * (-c * t * x - xi * v + grad)
         # inelastic wall
@@ -119,7 +126,7 @@ for n in SIZES:
     })
 
 print()
-print("quality_ratio = bSBA-polish / SA  (1.0 = matches SA, <1.0 = bSBA better)")
+print("quality_ratio = bSBA-polish energy / SA energy; both negative, so >1.0 = bSBA better (more negative), <1.0 = SA better")
 print("speedup_x = SA_time / bSBA_time")
 
 out = pathlib.Path(r"C:\Research\NPU-Optimization-Suite\results\bsba_scaling")

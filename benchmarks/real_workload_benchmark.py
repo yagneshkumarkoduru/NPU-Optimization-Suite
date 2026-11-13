@@ -4,8 +4,9 @@ Runs polyhedral tiling engine on actual conv/FC layer shapes from
 ResNet-50, MobileNetV2, ViT, and GPT-2.
 """
 import sys, json, pathlib
-sys.path.insert(0, r'C:\Research\NPU-Optimization-Suite\implementations\v1_polyhedral_loop_tiling')
-sys.path.insert(0, r'C:\Research\NPU-Optimization-Suite\baselines')
+_ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_ROOT / 'implementations' / 'v1_polyhedral_loop_tiling'))
+sys.path.insert(0, str(_ROOT / 'baselines'))
 
 from polyhedral_tiling_engine import PolyhedralTilingEngine
 
@@ -36,13 +37,16 @@ for name, M, N, K in REAL_LAYERS:
     no_tile = r['untiled_gb']
     tiled   = r['tiled_gb']
     reduction = r['traffic_reduction_x']
+    vs_ideal = r['traffic_vs_ideal_cache_x']
     l1_hit = r.get('l1_hit_rate_pct', 0.0)
-    print(f'{name:<44} {tiled:>8.4f}GB {no_tile:>8.3f}GB {reduction:>9.1f}x {l1_hit:>7.1f}%')
+    print(f'{name:<44} {tiled:>8.4f}GB {no_tile:>8.3f}GB {reduction:>9.1f}x {l1_hit:>7.1f}%  (vs ideal cache: {vs_ideal:5.2f}x)')
     results.append({
         'name': name, 'M': M, 'N': N, 'K': K,
         'tiled_gb': round(tiled, 5),
         'untiled_gb': round(no_tile, 4),
+        'ideal_cache_gb': round(r['ideal_cache_gb'], 4),
         'reduction_x': round(reduction, 2),
+        'reduction_vs_ideal_cache_x': round(vs_ideal, 3),
         'l1_hit_rate_pct': round(l1_hit, 2),
         'tile_config': list(r.get('optimal_tiles', [])),
         'footprint_kb': round(r.get('footprint_kb', 0), 2),
@@ -58,7 +62,7 @@ print('Key insight: Edge conv layers (small output tiles, large K) benefit most.
 print('ResNet L1 (largest spatial map): shows highest absolute DRAM savings.')
 print('All layers stay within 64KB SRAM - the tile fits on edge NPU scratchpad.')
 
-out = pathlib.Path(r'C:\Research\NPU-Optimization-Suite\results\real_workloads')
+out = pathlib.Path(__file__).resolve().parents[1] / 'results' / 'real_workloads'
 out.mkdir(parents=True, exist_ok=True)
 summary = {
     'description': 'Polyhedral tiling engine on real neural network layer shapes',

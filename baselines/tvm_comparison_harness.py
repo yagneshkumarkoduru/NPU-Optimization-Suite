@@ -75,11 +75,31 @@ def run_tvm_benchmark(N=256):
     return gflops_untiled, gflops_tiled
 
 
-def main():
+def _tvm_import_completes(timeout_s: int = 20) -> bool:
+    """Probe the TVM import in a subprocess; a hanging native import (seen with
+    some Windows installs) must not hang this harness. Returns True only if
+    ``import tvm`` completes successfully within the timeout."""
+    import subprocess
+
     try:
-        import tvm  # noqa: F401
-    except ImportError:
-        print("TVM not installed; external compiler baseline skipped - see baselines/README note")
+        probe = subprocess.run(
+            [sys.executable, "-c", "import tvm"],
+            capture_output=True,
+            text=True,
+            timeout=timeout_s,
+        )
+        return probe.returncode == 0
+    except subprocess.TimeoutExpired:
+        return False
+
+
+def main():
+    if not _tvm_import_completes():
+        print(
+            "TVM not usable in this environment (missing or import does not "
+            "complete within 20 s); external compiler baseline skipped - "
+            "see baselines/README note"
+        )
         return 0
     run_tvm_benchmark()
     return 0

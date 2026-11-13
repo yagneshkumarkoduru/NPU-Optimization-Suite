@@ -141,6 +141,54 @@ at **5.64x speedup**. Quality ratio stays above 0.95 across all scales.
 Class: BENCHMARK (Python Ising solver reference model on CPU, timings vary run to run).
 Results in: `results/bsba_scaling/scaling_results.json`
 
+## Irregular and Non-Power-of-Two Workload Benchmark (NEW 2026-09-13)
+
+Verified: 2026-09-13 by live run of `benchmarks/irregular_workload_benchmark.py`.
+Compares three tiling strategies under the engine's INT8/INT32 byte model (64 KB
+SRAM) on workloads that break the power-of-two assumption. The third strategy is
+a full polyhedral search over all integer tile sizes (step 8 up to 256) with the
+memory-movement minimization objective (minimize modeled DRAM bytes), in place of
+the shipped engine's power-of-two candidate restriction and element-count
+intensity proxy.
+
+| Workload | Category | Greedy pow2 | Engine pow2 | Polyhedral traffic-optimal | Advantage vs greedy |
+|---|---|---|---|---|---|
+| 1000x768x512 GEMM | non-pow2-gemm | 64.25x | 64.25x | **83.80x** | **+30.43%** |
+| 512x384x256 GEMM | non-pow2-gemm | 51.60x | 51.60x | **63.44x** | **+22.95%** |
+| dilated-conv im2col 56x56 | irregular-loop-nest | 53.95x | 53.95x | **59.79x** | **+10.82%** |
+| strided-access 2048x128x96 | irregular-loop-nest | 31.36x | 31.36x | **35.32x** | **+12.61%** |
+| attention decode 8x64 | non-square-attention | 14.67x | 11.00x | 10.15x | -30.77% (greedy wins) |
+| attention decode 12x80 | non-square-attention | 16.00x | 11.71x | 10.93x | -31.67% (greedy wins) |
+| 1024^3 control | pow2-control | 73.29x | 73.29x | **99.94x** | **+36.36%** |
+
+**Category averages (polyhedral traffic-optimal vs greedy pow2):**
+- non-pow2 GEMM: **+26.69%** (n=2)
+- irregular loop nests: **+11.71%** (n=2)
+- non-square attention decode: -31.22% (n=2)
+- pow2 control: +36.36% (n=1)
+
+**Irregular workloads (non-pow2 GEMM + irregular loop nests): +19.20% mean advantage.**
+Target of >= +10% on irregular workloads: MET.
+
+Class: BENCHMARK (analytical DRAM-traffic model, no hardware).
+Results in: `results/irregular_workloads/irregular_workload_benchmark.json`
+
+Honest reading:
+- On square power-of-two GEMM the shipped engine and greedy pow2 already tie at
+  73.29x; the polyhedral advantage there (99.94x) only appears when the search
+  space is opened to non-power-of-two tiles and the objective is memory movement.
+- On non-power-of-two GEMM and irregular loop nests, opening the tile search
+  beyond power-of-two candidates yields a genuine +19.20% mean DRAM-traffic
+  advantage over greedy pow2. The shipped engine's power-of-two candidate
+  restriction leaves this advantage unrealized (it ties greedy on these shapes).
+- On small non-square attention decode shapes (M=8, M=12), greedy pow2 wins.
+  The traffic-optimal search selects small Tk tiles that raise relative C-write
+  traffic, and the element-count intensity proxy picks even worse tiles
+  (11.00x vs greedy 14.67x). On tiny-M decode shapes with one dominant
+  dimension, classical greedy blocking remains the better heuristic. This is a
+  genuine limitation of both the shipped objective and the traffic-optimal
+  search as formulated, and is recorded as such.
+
 ## Next measurements required
 
 - [x] Add classical tiling baselines on identical workload files (done 2026-09-10)

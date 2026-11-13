@@ -87,4 +87,4 @@ def test_tvm_harness_exits_cleanly_without_tvm():
     except ImportError:
         tvm_available = False
     if not tvm_available:
-        assert "tvm not installed" in combined
+        assert ("tvm not installed" in combined) or ("tvm not usable" in combined)
