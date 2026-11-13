@@ -69,3 +69,11 @@ def test_dram_traffic_reduction_matches_independent_baseline():
     )
     assert res["traffic_reduction_x"] > 10.0, "Tiling must substantially cut DRAM traffic"
     assert 0.0 <= res["l1_hit_rate_pct"] <= 100.0
+
+
+def test_non_positive_sram_capacity_is_rejected():
+    """A zero or negative SRAM capacity is not a valid tiling constraint."""
+    with pytest.raises(ValueError):
+        PolyhedralTilingEngine(sram_capacity_kb=0)
+    with pytest.raises(ValueError):
+        PolyhedralTilingEngine(sram_capacity_kb=-64)

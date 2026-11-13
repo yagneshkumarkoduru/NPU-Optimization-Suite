@@ -77,3 +77,11 @@ def test_memory_model_bank_conflict_reduction_computed():
     )
     assert uncoord_potential > coord_potential > 0.0
     assert 0.0 <= reduction <= 100.0
+
+
+def test_zero_bandwidth_is_rejected_at_construction():
+    """A zero bandwidth divisor must raise instead of producing a ridge point."""
+    with pytest.raises(ValueError):
+        RooflineDoubleBufferingEngine(peak_tflops=16.0, dram_bw_gbs=0.0)
+    with pytest.raises(ValueError):
+        RooflineDoubleBufferingEngine(peak_tflops=0.0, dram_bw_gbs=64.0)

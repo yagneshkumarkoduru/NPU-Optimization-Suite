@@ -12,6 +12,15 @@ import numpy as np
 
 class RooflineDoubleBufferingEngine:
     def __init__(self, peak_tflops=16.0, dram_bw_gbs=64.0, l2_bw_gbs=256.0, l1_bw_gbs=1024.0):
+        rates = {
+            "peak_tflops": peak_tflops,
+            "dram_bw_gbs": dram_bw_gbs,
+            "l2_bw_gbs": l2_bw_gbs,
+            "l1_bw_gbs": l1_bw_gbs,
+        }
+        for name, value in rates.items():
+            if value <= 0:
+                raise ValueError(f"{name} must be positive, got {value}")
         self.peak_tflops = peak_tflops
         self.dram_bw = dram_bw_gbs
         self.l2_bw = l2_bw_gbs

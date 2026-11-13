@@ -26,6 +26,8 @@ class PolyhedralTilingEngine:
     BYTES_C = 4
 
     def __init__(self, sram_capacity_kb=64):
+        if sram_capacity_kb <= 0:
+            raise ValueError(f"sram_capacity_kb must be positive, got {sram_capacity_kb}")
         self.sram_bytes = sram_capacity_kb * 1024
 
     def tile_footprint_bytes(self, Ti, Tj, Tk):
@@ -64,26 +66,38 @@ class PolyhedralTilingEngine:
     def simulate_tiling_benefits(self, M=1024, N=1024, K=1024):
         Ti, Tj, Tk = self.find_optimal_tile_sizes(M, N, K)[0]
 
-        # Un-tiled DRAM traffic: A and B are re-fetched for every (i, j) pair
-        # (naive cache thrashing); C is written once as INT32.
-        untiled_dram_bytes = (M * N * K * (self.BYTES_A + self.BYTES_B)
-                              + M * N * self.BYTES_C)
+        # Baseline 1, "no-reuse naive": A and B are re-fetched for every
+        # (i, j) output element with no on-chip buffering at all (a DMA-per-
+        # operand accelerator without tiling). This is a worst-case bound, not
+        # what any compiler with register blocking achieves; it is labeled as
+        # such wherever the reduction is reported.
+        no_reuse_bytes = (M * N * K * (self.BYTES_A + self.BYTES_B)
+                          + M * N * self.BYTES_C)
+        # Baseline 2, "ideal cache": every operand byte fetched from DRAM
+        # exactly once (A once, B once, C written once). No real cache reaches
+        # this bound, but it is the strongest possible baseline and bounds how
+        # much of the reduction is genuine on-chip reuse.
+        ideal_cache_bytes = (M * K * self.BYTES_A + K * N * self.BYTES_B
+                             + M * N * self.BYTES_C)
         # Polyhedrally tiled DRAM traffic: A tile rows are re-read once per
         # j-block, B tile columns once per i-block; C still written once.
         tiled_dram_bytes = (M * N * K * (1.0 / Ti + 1.0 / Tj)
                             + M * N * self.BYTES_C)
 
-        dram_traffic_reduction = untiled_dram_bytes / tiled_dram_bytes
-        # Fraction of element loads served from on-chip SRAM instead of DRAM
-        l1_hit_rate = 1.0 - (tiled_dram_bytes / untiled_dram_bytes)
+        dram_traffic_reduction = no_reuse_bytes / tiled_dram_bytes
+        # Fraction of element loads served from on-chip SRAM instead of DRAM,
+        # relative to the no-reuse baseline.
+        l1_hit_rate = 1.0 - (tiled_dram_bytes / no_reuse_bytes)
         
         return {
             "matrix_dims": (M, N, K),
             "optimal_tiles": (Ti, Tj, Tk),
             "footprint_kb": self.tile_footprint_bytes(Ti, Tj, Tk) / 1024.0,
-            "untiled_gb": untiled_dram_bytes / 1e9,
+            "untiled_gb": no_reuse_bytes / 1e9,
+            "ideal_cache_gb": ideal_cache_bytes / 1e9,
             "tiled_gb": tiled_dram_bytes / 1e9,
             "traffic_reduction_x": dram_traffic_reduction,
+            "traffic_vs_ideal_cache_x": ideal_cache_bytes / tiled_dram_bytes,
             "l1_hit_rate_pct": l1_hit_rate * 100.0
         }
 
