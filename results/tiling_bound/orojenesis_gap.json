@@ -1,0 +1,583 @@
+{
+ "description": "Tiling engine DRAM traffic vs an Orojenesis-style single-level mapping lower bound (GEMM view of each layer)",
+ "label": "MODEL (analytical traffic model, no hardware)",
+ "command": "python benchmarks/tiling_orojenesis_bound.py",
+ "git_commit": "306a7e7dc51eb19bee428c54c7286cbfac0facdc",
+ "date_utc": "2026-11-30T21:06:40.615643+00:00",
+ "environment": {
+  "python": "3.15.2",
+  "numpy": "2.5.4"
+ },
+ "sram_bytes": 65536,
+ "bytes_per_element": {
+  "A": 1,
+  "B": 1,
+  "C": 4
+ },
+ "layers": [
+  {
+   "layer": "ResNet50 L1 conv1 112x112 3x3x3->64",
+   "M": 12544,
+   "N": 64,
+   "K": 147,
+   "engine_tiles": [
+    128,
+    64,
+    128
+   ],
+   "engine_traffic_closed_form_B": 5977216.0,
+   "engine_traffic_exact_B": 5977216.0,
+   "orojenesis_style_bound_B": 5064640.0,
+   "bound_mapping": {
+    "Ti": 1,
+    "Tj": 64,
+    "Tk": 147,
+    "perm": "nkm",
+    "footprint_B": 9811
+   },
+   "compulsory_B": 5064640,
+   "gap_engine_exact_over_bound": 1.180185758513932,
+   "gap_bound_over_compulsory": 1.0
+  },
+  {
+   "layer": "ResNet50 L2 conv 56x56 3x3x64->64",
+   "M": 3136,
+   "N": 64,
+   "K": 576,
+   "engine_tiles": [
+    128,
+    64,
+    128
+   ],
+   "engine_traffic_closed_form_B": 3512320.0,
+   "engine_traffic_exact_B": 3530752.0,
+   "orojenesis_style_bound_B": 2646016.0,
+   "bound_mapping": {
+    "Ti": 1,
+    "Tj": 64,
+    "Tk": 576,
+    "perm": "nkm",
+    "footprint_B": 37696
+   },
+   "compulsory_B": 2646016,
+   "gap_engine_exact_over_bound": 1.3343653250773995,
+   "gap_bound_over_compulsory": 1.0
+  },
+  {
+   "layer": "ResNet50 L3 conv 28x28 3x3x128->128",
+   "M": 784,
+   "N": 128,
+   "K": 1152,
+   "engine_tiles": [
+    64,
+    128,
+    128
+   ],
+   "engine_traffic_closed_form_B": 3110912.0,
+   "engine_traffic_exact_B": 3221504.0,
+   "orojenesis_style_bound_B": 2336768.0,
+   "bound_mapping": {
+    "Ti": 112,
+    "Tj": 128,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 57584
+   },
+   "compulsory_B": 1452032,
+   "gap_engine_exact_over_bound": 1.378615249780894,
+   "gap_bound_over_compulsory": 1.6093088857545839
+  },
+  {
+   "layer": "ResNet50 L4 conv 14x14 3x3x256->256",
+   "M": 196,
+   "N": 256,
+   "K": 2304,
+   "engine_tiles": [
+    64,
+    128,
+    128
+   ],
+   "engine_traffic_closed_form_B": 2910208.0,
+   "engine_traffic_exact_B": 3463168.0,
+   "orojenesis_style_bound_B": 2283520.0,
+   "bound_mapping": {
+    "Ti": 98,
+    "Tj": 128,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 50402
+   },
+   "compulsory_B": 1242112,
+   "gap_engine_exact_over_bound": 1.516591928251121,
+   "gap_bound_over_compulsory": 1.838417147568013
+  },
+  {
+   "layer": "ResNet50 L5 conv 7x7 3x3x512->512",
+   "M": 49,
+   "N": 512,
+   "K": 4608,
+   "engine_tiles": [
+    32,
+    128,
+    256
+   ],
+   "engine_traffic_closed_form_B": 4616192.0,
+   "engine_traffic_exact_B": 5722112.0,
+   "orojenesis_style_bound_B": 2911232.0,
+   "bound_mapping": {
+    "Ti": 49,
+    "Tj": 256,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 50481
+   },
+   "compulsory_B": 2685440,
+   "gap_engine_exact_over_bound": 1.9655293703833978,
+   "gap_bound_over_compulsory": 1.0840800762631078
+  },
+  {
+   "layer": "ResNet50 1x1 proj 56x56 64->256",
+   "M": 3136,
+   "N": 256,
+   "K": 64,
+   "engine_tiles": [
+    64,
+    128,
+    64
+   ],
+   "engine_traffic_closed_form_B": 4415488.0,
+   "engine_traffic_exact_B": 4415488.0,
+   "orojenesis_style_bound_B": 3428352.0,
+   "bound_mapping": {
+    "Ti": 1,
+    "Tj": 256,
+    "Tk": 64,
+    "perm": "nkm",
+    "footprint_B": 17472
+   },
+   "compulsory_B": 3428352,
+   "gap_engine_exact_over_bound": 1.2879330943847074,
+   "gap_bound_over_compulsory": 1.0
+  },
+  {
+   "layer": "MobileNetV2 PW 112x112 32->16",
+   "M": 12544,
+   "N": 16,
+   "K": 32,
+   "engine_tiles": [
+    256,
+    16,
+    32
+   ],
+   "engine_traffic_closed_form_B": 1229312.0,
+   "engine_traffic_exact_B": 1229312.0,
+   "orojenesis_style_bound_B": 1204736.0,
+   "bound_mapping": {
+    "Ti": 1,
+    "Tj": 16,
+    "Tk": 32,
+    "perm": "nkm",
+    "footprint_B": 608
+   },
+   "compulsory_B": 1204736,
+   "gap_engine_exact_over_bound": 1.0203994900127498,
+   "gap_bound_over_compulsory": 1.0
+  },
+  {
+   "layer": "ViT-B attn proj 197 768->768",
+   "M": 197,
+   "N": 768,
+   "K": 768,
+   "engine_tiles": [
+    64,
+    128,
+    128
+   ],
+   "engine_traffic_closed_form_B": 3328512.0,
+   "engine_traffic_exact_B": 3872256.0,
+   "orojenesis_style_bound_B": 2525952.0,
+   "bound_mapping": {
+    "Ti": 68,
+    "Tj": 1,
+    "Tk": 768,
+    "perm": "mkn",
+    "footprint_B": 53264
+   },
+   "compulsory_B": 1346304,
+   "gap_engine_exact_over_bound": 1.5329887503800548,
+   "gap_bound_over_compulsory": 1.8762122076440388
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "M": 1024,
+   "N": 3072,
+   "K": 768,
+   "engine_tiles": [
+    64,
+    128,
+    128
+   ],
+   "engine_traffic_closed_form_B": 69206016.0,
+   "engine_traffic_exact_B": 69206016.0,
+   "orojenesis_style_bound_B": 44040192.0,
+   "bound_mapping": {
+    "Ti": 80,
+    "Tj": 1,
+    "Tk": 768,
+    "perm": "mkn",
+    "footprint_B": 62528
+   },
+   "compulsory_B": 15728640,
+   "gap_engine_exact_over_bound": 1.5714285714285714,
+   "gap_bound_over_compulsory": 2.8
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "M": 1024,
+   "N": 1024,
+   "K": 1024,
+   "engine_tiles": [
+    64,
+    128,
+    128
+   ],
+   "engine_traffic_closed_form_B": 29360128.0,
+   "engine_traffic_exact_B": 29360128.0,
+   "orojenesis_style_bound_B": 22020096.0,
+   "bound_mapping": {
+    "Ti": 104,
+    "Tj": 148,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 61820
+   },
+   "compulsory_B": 6291456,
+   "gap_engine_exact_over_bound": 1.3333333333333333,
+   "gap_bound_over_compulsory": 3.5
+  }
+ ],
+ "geomean_gap": 1.3920192333230441,
+ "max_gap": 1.9655293703833978,
+ "min_gap": 1.0203994900127498,
+ "buffer_sweep": [
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 8,
+   "engine_tiles": [
+    32,
+    32,
+    64
+   ],
+   "engine_exact_B": 71303168.0,
+   "bound_B": 52428800.0,
+   "bound_mapping": {
+    "Ti": 41,
+    "Tj": 49,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 8126
+   },
+   "gap": 1.36
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 16,
+   "engine_tiles": [
+    32,
+    64,
+    64
+   ],
+   "engine_exact_B": 54525952.0,
+   "bound_B": 38797312.0,
+   "bound_mapping": {
+    "Ti": 61,
+    "Tj": 64,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 15741
+   },
+   "gap": 1.4054054054054055
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 32,
+   "engine_tiles": [
+    64,
+    64,
+    128
+   ],
+   "engine_exact_B": 37748736.0,
+   "bound_B": 29360128.0,
+   "bound_mapping": {
+    "Ti": 76,
+    "Tj": 104,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 31796
+   },
+   "gap": 1.2857142857142858
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 64,
+   "engine_tiles": [
+    64,
+    128,
+    128
+   ],
+   "engine_exact_B": 29360128.0,
+   "bound_B": 22020096.0,
+   "bound_mapping": {
+    "Ti": 104,
+    "Tj": 148,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 61820
+   },
+   "gap": 1.3333333333333333
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 128,
+   "engine_tiles": [
+    128,
+    128,
+    256
+   ],
+   "engine_exact_B": 20971520.0,
+   "bound_B": 14680064.0,
+   "bound_mapping": {
+    "Ti": 116,
+    "Tj": 1,
+    "Tk": 1024,
+    "perm": "mkn",
+    "footprint_B": 120272
+   },
+   "gap": 1.4285714285714286
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 256,
+   "engine_tiles": [
+    128,
+    256,
+    256
+   ],
+   "engine_exact_B": 16777216.0,
+   "bound_B": 10485760.0,
+   "bound_mapping": {
+    "Ti": 208,
+    "Tj": 1,
+    "Tk": 1024,
+    "perm": "mkn",
+    "footprint_B": 214848
+   },
+   "gap": 1.6
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 512,
+   "engine_tiles": [
+    256,
+    256,
+    256
+   ],
+   "engine_exact_B": 12582912.0,
+   "bound_B": 8388608.0,
+   "bound_mapping": {
+    "Ti": 344,
+    "Tj": 1,
+    "Tk": 1024,
+    "perm": "mkn",
+    "footprint_B": 354656
+   },
+   "gap": 1.5
+  },
+  {
+   "layer": "Synthetic 1024^3 INT8 GEMM",
+   "sram_kb": 1024,
+   "engine_tiles": [
+    256,
+    256,
+    256
+   ],
+   "engine_exact_B": 12582912.0,
+   "bound_B": 7340032.0,
+   "bound_mapping": {
+    "Ti": 512,
+    "Tj": 1,
+    "Tk": 1024,
+    "perm": "mkn",
+    "footprint_B": 527360
+   },
+   "gap": 1.7142857142857142
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 8,
+   "engine_tiles": [
+    32,
+    32,
+    64
+   ],
+   "engine_exact_B": 163577856.0,
+   "bound_B": 121110528.0,
+   "bound_mapping": {
+    "Ti": 41,
+    "Tj": 49,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 8126
+   },
+   "gap": 1.3506493506493507
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 16,
+   "engine_tiles": [
+    32,
+    64,
+    64
+   ],
+   "engine_exact_B": 125829120.0,
+   "bound_B": 88866816.0,
+   "bound_mapping": {
+    "Ti": 64,
+    "Tj": 63,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 16255
+   },
+   "gap": 1.415929203539823
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 32,
+   "engine_tiles": [
+    64,
+    64,
+    128
+   ],
+   "engine_exact_B": 88080384.0,
+   "bound_B": 67633152.0,
+   "bound_mapping": {
+    "Ti": 80,
+    "Tj": 100,
+    "Tk": 1,
+    "perm": "mnk",
+    "footprint_B": 32180
+   },
+   "gap": 1.302325581395349
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 64,
+   "engine_tiles": [
+    64,
+    128,
+    128
+   ],
+   "engine_exact_B": 69206016.0,
+   "bound_B": 44040192.0,
+   "bound_mapping": {
+    "Ti": 80,
+    "Tj": 1,
+    "Tk": 768,
+    "perm": "mkn",
+    "footprint_B": 62528
+   },
+   "gap": 1.5714285714285714
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 128,
+   "engine_tiles": [
+    128,
+    128,
+    256
+   ],
+   "engine_exact_B": 50331648.0,
+   "bound_B": 29884416.0,
+   "bound_mapping": {
+    "Ti": 148,
+    "Tj": 1,
+    "Tk": 768,
+    "perm": "mkn",
+    "footprint_B": 115024
+   },
+   "gap": 1.6842105263157894
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 256,
+   "engine_tiles": [
+    128,
+    256,
+    256
+   ],
+   "engine_exact_B": 40894464.0,
+   "bound_B": 22806528.0,
+   "bound_mapping": {
+    "Ti": 256,
+    "Tj": 1,
+    "Tk": 768,
+    "perm": "mkn",
+    "footprint_B": 198400
+   },
+   "gap": 1.793103448275862
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 512,
+   "engine_tiles": [
+    256,
+    256,
+    256
+   ],
+   "engine_exact_B": 31457280.0,
+   "bound_B": 18087936.0,
+   "bound_mapping": {
+    "Ti": 512,
+    "Tj": 1,
+    "Tk": 768,
+    "perm": "mkn",
+    "footprint_B": 396032
+   },
+   "gap": 1.7391304347826086
+  },
+  {
+   "layer": "GPT-2 FC1 1024 768->3072",
+   "sram_kb": 1024,
+   "engine_tiles": [
+    256,
+    256,
+    256
+   ],
+   "engine_exact_B": 31457280.0,
+   "bound_B": 15728640.0,
+   "bound_mapping": {
+    "Ti": 1024,
+    "Tj": 1,
+    "Tk": 768,
+    "perm": "mkn",
+    "footprint_B": 791296
+   },
+   "gap": 2.0
+  }
+ ],
+ "grid_check": {
+  "gemm": [
+   96,
+   96,
+   96
+  ],
+  "sram_bytes": 4096,
+  "exhaustive_integer_min_B": 73728.0,
+  "candidate_grid_min_B": 73728.0
+ },
+ "caveats": [
+  "Conv layers are evaluated in their im2col GEMM form, the same form the engine uses; a conv-aware bound (sliding-window input reuse, as Orojenesis supports) would be lower, so the true gap for conv layers is larger.",
+  "Single buffer level, no bypass, no multi-level hierarchy, no fusion; Orojenesis also reports fused bounds.",
+  "Not cross-checked against the Orojenesis/Timeloop code; the grid check only validates the candidate grid."
+ ]
+}
