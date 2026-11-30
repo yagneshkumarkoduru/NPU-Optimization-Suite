@@ -1,0 +1,52 @@
+"""Named solver configurations.
+
+Candidates are compared on synthetic validation graphs only (benchmarks/sb_validation.py,
+results/gset_validation/). The winners are frozen into FINAL below before any G-set run.
+"""
+from __future__ import annotations
+
+import copy
+
+from .hybrid import SolverConfig
+from .sb import SBConfig
+
+
+def _sb(variant, **kw):
+    return SolverConfig(mode="sb", sb=SBConfig(variant=variant, steps=kw.pop("steps", 1000), **kw), sb_replicas=0)
+
+
+def _ts(variant, **kw):
+    sbkw = {k: kw.pop(k) for k in list(kw) if k in SBConfig.__dataclass_fields__}
+    sb = SBConfig(variant=variant, steps=sbkw.pop("steps", 500), sample_every=sbkw.pop("sample_every", 10), **sbkw)
+    return SolverConfig(mode="sbts", sb=sb, sb_replicas=0, **kw)
+
+
+CONFIGS = {
+    # SB family alone (no local search)
+    "sb_bsb": _sb("bsb"),  # Goto 2021 schedule (+ stability-capped dt)
+    "sb_dsb": _sb("dsb"),
+    "sb_bsb_sampled": _sb("bsb", sample_every=10),
+    "sb_dsb_sampled": _sb("dsb", sample_every=10),
+    "sb_hdsb": _sb("hdsb", gamma=0.02, sample_every=10),
+    "sb_sdsb": _sb("sdsb", T0=0.05, sample_every=10),
+    "sb_dsb_adaptive": _sb("dsb", sample_every=10, adaptive=True),
+    "sb_dsb_long": _sb("dsb", steps=4000, sample_every=10),
+    # SB + GPU tabu hybrid (this work)
+    "sbts_dsb": _ts("dsb"),
+    "sbts_bsb": _ts("bsb"),
+    "sbts_dsb_cold": _ts("dsb", warm_prob=0.0),
+    "sbts_dsb_longts": _ts("dsb", ts_iters_per_round=100000),
+    "sbts_dsb_128": _ts("dsb", ts_chains=128),
+    "sbts_dsb_tenure_hi": _ts("dsb", tenure_min_frac=0.02, tenure_span_frac=0.10),
+    "sbts_dsb_shortts": _ts("dsb", ts_iters_per_round=5000, ts_chunk=1000),
+    "sbts_dsb_32": _ts("dsb", ts_chains=32),
+}
+
+# Frozen after the validation sweep (see results/gset_validation/validation.json)
+FINAL = {}
+
+
+def get(name: str) -> SolverConfig:
+    if name in FINAL:
+        return copy.deepcopy(CONFIGS[FINAL[name]])
+    return copy.deepcopy(CONFIGS[name])
