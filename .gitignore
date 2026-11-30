@@ -11,3 +11,20 @@
 baselines/tvm_head_to_head/artifacts/
 
 .venv/
+
+# Generated training and run artifacts (kept local, not versioned)
+*.pt
+*.pth
+*.npz
+*.npy
+*.bin
+*.exe
+*.dcp
+*.zip
+__pycache__/
+*.pyc
+output/*.log
+results/cloud_shd_*/shd_console.log
+cloud/iam/
+results/hardware_validation/**/proj/
+
