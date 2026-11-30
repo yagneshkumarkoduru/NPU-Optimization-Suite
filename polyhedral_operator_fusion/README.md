@@ -62,8 +62,8 @@ Where $\mathcal{V}_k^{(m)}$ is the empirical violation rate and $\mathcal{I}_k^{
 ## 3. Quantitative Experimental Results
 
 <p align="center">
-  <img src="outputs/fig_activation_memory_compression.png" alt="Activation Memory Compression" width="48%" />
-  <img src="outputs/fig_fusion_speedup_breakdown.png" alt="Fusion Speedup Breakdown" width="48%" />
+  <img src="outputs/fig_activation_memory_compression.png" alt="Line plot of peak live SRAM footprint over 16 operator steps. The unfused baseline climbs to a peak of 3840 KB and crosses the 512 KB physical SRAM limit at step 4; the polyhedral fused engine stays below the limit throughout with a peak of 358.4 KB, a 90.7% reduction shown as the shaded gap." width="48%" />
+  <img src="outputs/fig_fusion_speedup_breakdown.png" alt="Grouped bar chart of analytical model projections, not measurements, for six fused operator patterns. Projected speedup over unfused ranges from about 1.6x (QKV split-projection) to about 2.4x (self-attention fused scale); projected DRAM traffic reduction ranges from about 54% to about 80% for the same patterns. The other patterns are Conv+BN+ReLU, Conv+Add+HardSwish, MLP Linear+GELU and LayerNorm+Residual Add." width="48%" />
 </p>
 
 ### Fusion Pattern Speedup & DRAM Savings (analytical model projections, NOT silicon measurements; source: `polyhedral_fusion_and_memory_compression.py`, `generate_speedup_breakdown_plot()`):

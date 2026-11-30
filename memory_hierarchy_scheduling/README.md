@@ -74,12 +74,12 @@ Eliminating memory stalls whenever $T_{\text{DMA}} \le T_{\text{compute}}$.
 ## 3. Empirical Results & Visual Evidence
 
 <p align="center">
-  <img src="outputs/fig_npu_roofline_model.png" alt="NPU Roofline Model" width="60%" />
+  <img src="outputs/fig_npu_roofline_model.png" alt="Log-log roofline plot of attainable throughput (TFLOPS) against arithmetic intensity (FLOPs per byte). A solid off-chip DRAM roofline at 64 GB/s and a dashed on-chip SRAM double-buffer roofline at 512 GB/s both flatten at the compute peak, with the knee marked at 250 FLOP/B. Operators sit from memory-bound to compute-bound: LayerNorm/GELU, Linear and Depthwise Conv on the DRAM slope; Pointwise 1x1 Conv, Conv2D and multi-head attention QKV near the peak." width="60%" />
 </p>
 
 <p align="center">
-  <img src="outputs/fig_double_buffer_latency_hiding.png" alt="Double Buffering Latency Hiding" width="48%" />
-  <img src="outputs/fig_sram_bank_contention_heatmap.png" alt="SRAM Bank Contention Heatmap" width="48%" />
+  <img src="outputs/fig_double_buffer_latency_hiding.png" alt="Two panels against tile buffer size from about 8 to 256 KB. Left: latency per tile grows linearly for serial DMA then compute (to about 960 microseconds) and for asynchronous ping-pong double buffering (to about 530 microseconds). Right: latency hiding ratio is flat at the mean of 45.1% for every tile size." width="48%" />
+  <img src="outputs/fig_sram_bank_contention_heatmap.png" alt="Two 8 by 8 heatmaps of core ID against SRAM bank ID. Left, uncoordinated access: collisions are spread across all banks, ranging from about 4 to 21 concurrent accesses per cell. Right, bank-aware scheduled placement: requests concentrate on the diagonal (about 25 per core on its own bank) with a lighter band on the next bank and near zero elsewhere, showing low conflict." width="48%" />
 </p>
 
 ### Quantitative Benchmark Matrix:
