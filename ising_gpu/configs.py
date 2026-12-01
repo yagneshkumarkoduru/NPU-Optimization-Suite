@@ -36,10 +36,8 @@ CONFIGS = {
     "sbts_bsb": _ts("bsb"),
     "sbts_dsb_cold": _ts("dsb", warm_prob=0.0),
     "sbts_dsb_longts": _ts("dsb", ts_iters_per_round=100000),
-    "sbts_dsb_128": _ts("dsb", ts_chains=128),
     "sbts_dsb_tenure_hi": _ts("dsb", tenure_min_frac=0.02, tenure_span_frac=0.10),
     "sbts_dsb_shortts": _ts("dsb", ts_iters_per_round=5000, ts_chunk=1000),
-    "sbts_dsb_32": _ts("dsb", ts_chains=32),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)

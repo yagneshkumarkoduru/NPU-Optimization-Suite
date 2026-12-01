@@ -74,8 +74,9 @@ def solve(g: Graph, budget_s: float, seed: int, cfg: SolverConfig, device="cuda"
         return time.perf_counter() - t0
 
     if cfg.sb_replicas <= 0:
-        # auto: keep n*R near 2M floats so the SB state stays L2-resident (RTX 4060: 32 MB L2)
-        R = int(2 ** round(np.log2(2.0e6 / n)))
+        # auto: R ~ 1e6/n (power of two) maximised replica-steps/s on the synthetic
+        # validation graphs (RTX 4060 Laptop; profile 2026-12-01, 64..2048 replicas)
+        R = int(2 ** round(np.log2(1.0e6 / n)))
         cfg = SolverConfig(**{**cfg.__dict__, "sb_replicas": int(min(2048, max(64, R)))})
     engine = SBEngine(dg, cfg.sb_replicas, cfg.sb)
     while rounds == 0 or elapsed() < budget_s:  # at least one SB batch, even if setup ate the budget
