@@ -38,15 +38,31 @@ def main():
     graphs = validation_set()
     torch.zeros(1, device="cuda").sum().item()
     runs = []
+    jl = pathlib.Path(args.out).with_suffix(".runs.jsonl")
+    jl.parent.mkdir(parents=True, exist_ok=True)
+    if jl.exists():  # resumable
+        runs = [json.loads(x) for x in jl.read_text().splitlines() if x.strip()]
+    done = {(r["graph"], r["config"], r["seed"]) for r in runs}
     for g in graphs:
         for name in args.configs:
             cfg = configs.get(name)
+            new = []
             for s in seeds:
+                if (g.name, name, 10_000 + s) in done:
+                    continue
                 r = solve(g, args.budget, 10_000 + s, cfg)
                 assert abs(r["verified_cut"] - r["best_cut"]) < 1e-6
-                runs.append({"graph": g.name, "n": g.n, "m": g.m, "config": name, "seed": 10_000 + s,
-                             "best_cut": r["verified_cut"], "trajectory": r["trajectory"], "rounds": r["rounds"]})
-            print(g.name, name, [x["best_cut"] for x in runs[-len(seeds):]], flush=True)
+                row = {"graph": g.name, "n": g.n, "m": g.m, "config": name, "seed": 10_000 + s,
+                       "best_cut": r["verified_cut"], "trajectory": r["trajectory"], "rounds": r["rounds"],
+                       "wall_s": r["wall_s"]}
+                runs.append(row)
+                new.append(row["best_cut"])
+                with jl.open("a") as f:
+                    f.write(json.dumps(row) + "
+")
+            if new:
+                print(g.name, name, new, flush=True)
+    runs = [r for r in runs if r["config"] in args.configs]
     ref = {}
     for r in runs:
         ref[r["graph"]] = max(ref.get(r["graph"], -1e18), r["best_cut"])
