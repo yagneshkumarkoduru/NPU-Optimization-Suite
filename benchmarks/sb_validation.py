@@ -58,8 +58,7 @@ def main():
                 runs.append(row)
                 new.append(row["best_cut"])
                 with jl.open("a") as f:
-                    f.write(json.dumps(row) + "
-")
+                    f.write(json.dumps(row) + "\n")
             if new:
                 print(g.name, name, new, flush=True)
     runs = [r for r in runs if r["config"] in args.configs]
