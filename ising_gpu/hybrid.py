@@ -1,4 +1,4 @@
-"""Time-budgeted solvers with best-so-far trajectories (for time-to-target).
+﻿"""Time-budgeted solvers with best-so-far trajectories (for time-to-target).
 
 mode="sb"    : SB family alone. Batches of R replicas are restarted until the
                wall-clock budget is spent; best cut over all replicas is kept.
@@ -30,7 +30,7 @@ class SolverConfig:
     sb_replicas: int = 1024
     ts_chains: int = 64
     ts_iters_per_round: int = 20000
-    ts_chunk: int = 2000
+    ts_chunk: int = 1000
     tenure_min_frac: float = 0.01
     tenure_span_frac: float = 0.05
     warm_prob: float = 0.5
@@ -89,7 +89,7 @@ def solve(g: Graph, budget_s: float, seed: int, cfg: SolverConfig, device="cuda"
             x0 = (1.0 - cfg.warm_noise) * E[:, idx] + cfg.warm_noise * (2 * torch.rand((n, cfg.sb_replicas),
                                                                                     generator=gen, device=dg.device) - 1)
             a_start = cfg.warm_a_start
-        S, cuts = engine.run(gen, x0=x0, a_start=a_start)
+        S, cuts = engine.run(gen, x0=x0, a_start=a_start, deadline=t0 + budget_s)
         top = torch.topk(cuts, 1).indices[0]
         torch.cuda.synchronize() if dg.device.type == "cuda" else None
         record(float(cuts[top]), S[:, top])

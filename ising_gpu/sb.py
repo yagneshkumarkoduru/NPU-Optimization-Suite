@@ -32,6 +32,7 @@ Steps are issued in blocks captured as CUDA graphs (launch overhead removed).
 from __future__ import annotations
 
 import math
+import time
 from dataclasses import dataclass
 
 import torch
@@ -157,7 +158,8 @@ class SBEngine:
         return gr
 
     @torch.no_grad()
-    def run(self, gen: torch.Generator, x0: torch.Tensor | None = None, a_start: float | None = None):
+    def run(self, gen: torch.Generator, x0: torch.Tensor | None = None, a_start: float | None = None,
+            deadline: float | None = None):
         cfg, n, R, dev = self.cfg, self.dg.n, self.R, self.dg.device
         if self.use_graph and self.graph_plain is None:
             # capture on scratch state, then reset everything below
@@ -177,6 +179,11 @@ class SBEngine:
         nblocks = cfg.steps // self.block
         sample_start = int(nblocks * (1.0 - cfg.sample_frac)) if cfg.sample_every else nblocks
         for b in range(nblocks):
+            if deadline is not None and b % 10 == 9:
+                if dev.type == "cuda":
+                    torch.cuda.synchronize()
+                if time.perf_counter() > deadline:
+                    break  # budget exhausted: score what we have
             sample = b >= sample_start
             if self.use_graph:
                 (self.graph_sample if sample else self.graph_plain).replay()
