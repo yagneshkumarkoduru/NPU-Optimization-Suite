@@ -48,6 +48,17 @@ def budget_for(n):
     return 10.0 if n <= 3000 else 30.0
 
 
+def foreign_gpu_apps():
+    """Other processes holding a CUDA context (the GPU is shared; recorded per instance)."""
+    try:
+        out = subprocess.check_output(["nvidia-smi", "--query-compute-apps=pid,process_name", "--format=csv,noheader"],
+                                      text=True, timeout=30)
+        return [ln.split(",")[0].strip() for ln in out.splitlines()
+                if "python" in ln.lower() and ln.split(",")[0].strip() != str(os.getpid())]
+    except Exception:
+        return None
+
+
 def env_info():
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_ROOT, text=True).strip()
@@ -93,6 +104,7 @@ def main():
     for gid in ids:
         g = read_gset(pathlib.Path(args.gset_dir) / f"G{gid}")
         budget = args.budget or budget_for(g.n)
+        foreign = foreign_gpu_apps()
         for seed in seeds:
             if (f"G{gid}", seed) in done:
                 continue
@@ -101,7 +113,8 @@ def main():
             row = {"instance": f"G{gid}", "n": g.n, "m": g.m, "sha1": g.sha1, "seed": seed, "budget_s": budget,
                    "best_cut": res["verified_cut"], "bks": BKS[gid], "gap_pct": 100 * (BKS[gid] - res["verified_cut"]) / BKS[gid],
                    "time_to_bks_s": res["time_to_target_s"], "wall_s": round(res["wall_s"], 3),
-                   "rounds": res["rounds"], "trajectory": res["trajectory"]}
+                   "rounds": res["rounds"], "foreign_gpu_processes_at_instance_start": foreign,
+                   "trajectory": res["trajectory"]}
             with runs_path.open("a") as f:
                 f.write(json.dumps(row) + "\n")
             if gid >= 55 and res["verified_cut"] >= BKS[gid]:
