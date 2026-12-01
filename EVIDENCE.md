@@ -21,7 +21,7 @@ Classes: BENCHMARK = Python scheduler/model benchmark on synthetic workloads; MO
 | Unified double-buffering phase | 35.71% latency hiding (different workload parameters than the 45.10% engine benchmark); bank peak-load cut 7.2% (8-core/8-bank model) | same live run |
 | Unified solver timing | bSBA single run (150 steps) 1.6-2.1 ms vs SA (400 sweeps) 28.2-41.0 ms across 2026-09-10 measurements (MEASURED, varies run to run); bSBA best-of-8 restarts + 1-opt polish totals 12.9-14.4 ms; paired-run SA/bSBA speedup 2.2x-2.5x across three full-pipeline runs | live run `unified_pipeline/unified_npu_compiler.py`; `unified_compiler_report.json` regenerates on every run |
 | bSBA solution quality | Single-run bSBA energy -33.57 vs SA best -42.76 (raw single trajectory is quantifiably worse); bSBA best-of-8 restarts + 1-opt polish energy -42.7557 = SA best -42.7557 (quality tie at 2.2-2.5x less wall time). 5 of 8 deterministic restart seeds (1000-1007) reach -42.76; the polish reported 0 improving flips because the best restart already matched SA. | same live run; `unified_compiler_report.json` keys `bsba_single_run_*`, `bsba_polish_energy`, `sa_best_energy` |
-| bSBA vs CP-SAT proven optimum (32-variable Ising, seed 42, quantized J) | CP-SAT proves the optimum E = -85.515 in 19.77 s; bSBA best-of-8 restarts + polish reaches the same energy in 12.95 ms total; the SA baseline also reaches it (34.3 ms). Re-run 2026-12-01 from a clean export of 2110f52: same instance hashes and same optimum for all three solvers; times 24.88 s / 16.7 ms / 26.1 ms (machine-dependent). The repository venv lacks OR-Tools; the re-run used an interpreter with ortools 9.15. | `baselines/cce_qos_head_to_head/cpsat_vs_bsba_result.json` (committed run); `baselines/cce_qos_head_to_head/cpsat_vs_bsba_rerun_2026-12-01.json` (re-run with command, seed and environment) |
+| bSBA vs CP-SAT proven optimum (32-variable Ising, seed 42, quantized J) | CP-SAT proves the optimum E = -85.515 in 19.77 s; bSBA best-of-8 restarts + polish reaches the same energy in 12.95 ms total; the SA baseline also reaches it (34.3 ms). Re-run 2026-12-01 from a clean export of 2110f52: same instance hashes and same optimum for all three solvers; times 24.88 s / 16.7 ms / 26.1 ms (machine-dependent). The repository venv lacks OR-Tools; the re-run used an interpreter with ortools 9.15. **Scope (2026-12-01): not a speed result.** The instance is trivial (2^32 states, brute-forceable) and CP-SAT's time includes proving optimality, while bSBA and SA only find a solution; the only valid reading is "all three find the proven optimum on this instance". | `baselines/cce_qos_head_to_head/cpsat_vs_bsba_result.json` (committed run); `baselines/cce_qos_head_to_head/cpsat_vs_bsba_rerun_2026-12-01.json` (re-run with command, seed and environment) |
 | QAOA depth sweep approximation ratio | p=1: 0.433, p=2: 0.595, p=3: 0.694 (best p=3; E_QAOA=-8.319 vs exhaustive 2^14 ground state E_ground=-11.981; 2p-parameter multi-start COBYLA per depth, 24 starts each) | `unified_npu_compiler.py` Phase 3 `_qaoa_approximation_ratio(depths=(1,2,3))`; `unified_compiler_report.json` key `qaoa_per_p_ratios` |
 | Landscape solver timing | bSBA (16 spins, 400 steps) 7.0-8.9 ms vs SA (400 sweeps) 24.7-30.3 ms = 2.8-4.3x measured (varies) | same live run |
 | QAOA landscape | Exact statevector p=1 expectation surface over a 12-spin subinstance; COBYLA min -7.59 vs exact ground state -15.78 = 0.481 approximation ratio | live run `quantum_bifurcation_qaoa/simulated_bifurcation_and_qaoa_landscape.py` (grid + multi-start COBYLA) |
@@ -108,6 +108,42 @@ Honest scope: these are analytical model outputs. No physical NPU hardware was u
 The 1x1 convolution and MobileNetV2 pointwise layers show lower reduction (11-24x)
 because their K dimension is small (32-64) relative to the tile size.
 
+## Tiling engine vs a data-movement lower bound (2026-12-01)
+
+The "Nx DRAM reduction" figures above are measured against a no-reuse strawman. To anchor
+them externally, `benchmarks/tiling_orojenesis_bound.py` re-implements the Orojenesis
+(ISCA 2024) single-level mapping bound for GEMM: the minimum DRAM traffic over all tile
+sizes (uneven tiles allowed, ceil trip counts) and all 6 loop orders with a 64 KB buffer
+(A, B 1 B; C 4 B; partial-sum spills counted). A grid check on a 96^3 GEMM matches the
+exhaustive integer search exactly (73,728 B). The engine is also re-scored under the exact
+ceil model; its closed-form formula undercounts edge tiles by up to 24% (ResNet-50 L5).
+Label: MODEL. Not cross-checked against the Orojenesis/Timeloop code.
+
+| Layer (GEMM view, M,N,K) | Engine traffic (exact) | Bound (64 KB) | Engine / bound | Compulsory (each tensor once) |
+|---|---|---|---|---|
+| ResNet-50 conv1 (12544,64,147) | 5.98 MB | 5.07 MB | 1.18x | 5.07 MB |
+| ResNet-50 L2 (3136,64,576) | 3.53 MB | 2.65 MB | 1.33x | 2.65 MB |
+| ResNet-50 L3 (784,128,1152) | 3.22 MB | 2.34 MB | 1.38x | 1.45 MB |
+| ResNet-50 L4 (196,256,2304) | 3.46 MB | 2.28 MB | 1.52x | 1.24 MB |
+| ResNet-50 L5 (49,512,4608) | 5.72 MB | 2.91 MB | 1.97x | 2.69 MB |
+| ResNet-50 1x1 (3136,256,64) | 4.42 MB | 3.43 MB | 1.29x | 3.43 MB |
+| MobileNetV2 PW (12544,16,32) | 1.23 MB | 1.21 MB | 1.02x | 1.21 MB |
+| ViT-B proj (197,768,768) | 3.87 MB | 2.53 MB | 1.53x | 1.35 MB |
+| GPT-2 FC1 (1024,3072,768) | 69.21 MB | 44.04 MB | 1.57x | 15.73 MB |
+| 1024^3 GEMM | 29.36 MB | 22.02 MB | 1.33x | 6.29 MB |
+
+Geomean engine/bound gap **1.39x** (range 1.02-1.97x). Buffer sweep 8 KB-1 MB on the
+1024^3 GEMM and GPT-2 FC1: gap 1.29-2.00x, growing with buffer size (the engine's
+power-of-two candidate set and intensity proxy stop using extra capacity; at 512 KB and
+1 MB it returns the same tile). Honest reading: the engine is a reasonable but clearly
+non-optimal single-level mapper; a traffic-optimal search over the same mapspace removes
+the whole gap by construction (it is the bound). Correction: the 99.94x "traffic-optimal"
+figure for the 1024^3 GEMM in the irregular-workload section used the closed-form traffic
+without edge-tile rounding (non-dividing tiles); under exact counting the optimum at 64 KB
+is 22.02 MB, i.e. 97.7x against the same no-reuse baseline. For conv layers the bound is computed on the
+im2col GEMM; a conv-aware bound (sliding-window reuse) is lower, so the true gap is larger.
+Results in: `results/tiling_bound/orojenesis_gap.json`.
+
 ## Chiplet QAP on Real Neural Network Topologies (NEW 2026-09-12)
 
 Verified: 2026-09-12 by live run of `benchmarks/chiplet_real_workload.py`.
@@ -125,9 +161,17 @@ GPT-2 topology yields **30.2% D2D reduction** by placing V+KV (chiplet 1) and At
 Class: BENCHMARK (analytical QAP model, 0.5 pJ/bit UCIe D2D energy, linear 4-die topology).
 Results in: `results/chiplet_real/neural_topology_chiplet.json`
 
-## bSBA Scaling Benchmark (32–256 Variables) (NEW 2026-09-12)
+## bSBA Scaling Benchmark (32-256 Variables): SUPERSEDED 2026-12-01
 
-Verified: 2026-09-12 by live run of `benchmarks/bsba_scaling.py`.
+The single-instance table below (2026-09-12) is superseded by the multi-instance,
+multi-seed rerun in the next section. It was produced by the pre-fix code (commit
+f2d811e) whose "gradient" climbed the energy; a later run of the sign-fixed script
+wrote n=256 quality 0.9637 to a path outside the repository. Both numbers come from
+one random instance and one seed ramp, and both lie inside the run-to-run spread
+measured below (n=256: 1.008 +/- 0.039), so neither supports a claim. The claim
+"bSBA beats SA at 256 variables" is withdrawn.
+
+Original record (kept for traceability, do not cite):
 Tests bSBA (best-of-8 restarts + 1-opt polish) vs Simulated Annealing on random Ising instances of 32, 64, 128, 256 variables.
 
 | Instance Size | SA Energy | SA Time | bSBA+Polish Energy | bSBA Time | Quality Ratio | Speedup |
@@ -137,10 +181,38 @@ Tests bSBA (best-of-8 restarts + 1-opt polish) vs Simulated Annealing on random 
 | 128 vars | -758.39 | 302.3ms | -737.85 | 44.5ms | 0.9729 | 6.80x |
 | **256 vars** | **-2051.35** | **626.1ms** | **-2073.10** | **111.0ms** | **1.0106** | **5.64x** |
 
-**Key Finding:** At 256 variables, bSBA-polish **exceeds SA's solution quality** (ratio 1.0106 > 1.0, i.e., better energy)
-at **5.64x speedup**. Quality ratio stays above 0.95 across all scales.
-Class: BENCHMARK (Python Ising solver reference model on CPU, timings vary run to run).
-Results in: `results/bsba_scaling/scaling_results.json`
+(The original "Key Finding" of this table, that bSBA-polish exceeds SA quality at 256
+variables at 5.64x speedup, is withdrawn; see the rerun below.)
+Results in: `results/bsba_scaling/scaling_results.json` (pre-fix code, single instance).
+
+## bSBA scaling: multi-instance multi-seed rerun (2026-12-01)
+
+Command: `python benchmarks/bsba_scaling_multiseed.py` (commit 99c2c47). 10 random
+Gaussian Ising instances per size (instance seeds 0-9), 5 solver seeds each (50 runs per
+cell), CPU NumPy, single thread. Quality ratio Q = E_solver / E_SA400 (>1 means better
+than the 400-sweep SA baseline). Gap = distance to the best energy seen on that instance
+by any run or by a long SA reference (4000 sweeps x 3 seeds). Mean +/- std over 50 runs;
+every run is in the JSON. Label: SYNTHETIC instances, MEASURED CPU wall clock.
+
+| n | legacy bSBA (8 restarts + polish) Q | runs better than SA400 | gap | time | standard bSB (Goto 2021 schedule) + same polish Q | better than SA400 | gap | time | SA400 time | SA at bSBA's wall clock Q |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 32 | 1.014 +/- 0.044 | 28% | 0.65% | 12.3 ms | 1.015 +/- 0.039 | 24% | 0.52% | 12.8 ms | 50.5 ms | 0.970 +/- 0.066 |
+| 64 | 1.001 +/- 0.043 | 40% | 2.74% | 12.6 ms | 1.026 +/- 0.031 | 64% | 0.30% | 12.7 ms | 97.4 ms | 0.963 +/- 0.054 |
+| 128 | 1.006 +/- 0.037 | 50% | 3.34% | 18.9 ms | 1.037 +/- 0.034 | 94% | 0.39% | 16.9 ms | 193.4 ms | 0.955 +/- 0.042 |
+| 256 | 1.008 +/- 0.039 | 50% | 4.95% | 43.7 ms | **1.059 +/- 0.033** | **100%** | **0.11%** | 31.3 ms | 451.5 ms | 0.965 +/- 0.030 |
+
+Reading:
+- The legacy bSBA (dt 0.1, 150 steps, ad hoc damping) is a coin flip against SA400 at every
+  size (n=256: better in 50% of runs) and sits 5% above the reference energy at n=256. The
+  committed 1.0106 and the later 0.9637 are both single draws from this distribution.
+  The pre-fix sign variant behaves the same (n=256 Q 1.004 +/- 0.034).
+- At equal wall clock (SA given only bSBA's time), SA is worse (Q 0.955-0.970), so the
+  legacy bSBA is "faster at equal quality", not "better quality".
+- The standard ballistic SB schedule with the same restarts and polish is clearly better:
+  it beats SA400 on 100% of n=256 runs, within 0.11% of the reference energy, at 14x less
+  time. The SB scaling claim should be made with this solver, and only against this weak
+  SA baseline (400 sweeps, pure Python); it is not a comparison with a tuned annealer.
+Results in: `results/bsba_scaling/multiseed_rerun.json`.
 
 ## Irregular and Non-Power-of-Two Workload Benchmark (NEW 2026-09-13)
 
@@ -195,7 +267,7 @@ Honest reading:
 - [x] Add classical tiling baselines on identical workload files (done 2026-09-10)
 - [x] Run on real neural network layer shapes (done 2026-09-12: ResNet-50, MobileNetV2, ViT-B)
 - [x] Chiplet QAP on real ViT-B, ResNet-50, GPT-2 topologies (done 2026-09-12: **30.2% reduction on GPT-2 KV-cache**)
-- [x] bSBA scaling to 256 variables (done 2026-09-12: **beats SA at 5.64x speedup at 256 vars**)
+- [x] bSBA scaling to 256 variables (2026-09-12 single-instance claim withdrawn; multi-seed rerun 2026-12-01: legacy bSBA ties SA400 in quality, standard bSB beats it on 100% of n=256 runs)
 - [x] Rerun APR sweep in memory_hierarchy + polyhedral configs; explain 4943.55 regression (done 2026-09-21: penalty-accounting asymmetry, fixed; both configs score Quantum + APR at 4168.69, tied with Lookahead)
 - [ ] Run TVM head-to-head on matching real workload shapes (TVM harness in `baselines/`)
 - [ ] Install ortools in the venv if exact-solver runs from the external CCE-QOS repository are needed for evidence

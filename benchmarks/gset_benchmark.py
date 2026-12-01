@@ -74,7 +74,7 @@ def main():
     ids = parse_range(args.ids)
     outdir = _ROOT / "results" / "gset" / args.tag
     outdir.mkdir(parents=True, exist_ok=True)
-    runs_path = outdir / "runs.jsonl"
+    runs_path = outdir / f"runs_{args.config}.jsonl"
     done = set()
     if runs_path.exists():
         for ln in runs_path.read_text().splitlines():
