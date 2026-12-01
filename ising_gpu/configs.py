@@ -1,4 +1,4 @@
-"""Named solver configurations.
+﻿"""Named solver configurations.
 
 Candidates are compared on synthetic validation graphs only (benchmarks/sb_validation.py,
 results/gset_validation/). The winners are frozen into FINAL below before any G-set run.
@@ -41,7 +41,7 @@ CONFIGS = {
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)
-FINAL = {}
+FINAL = {"sb_final": "sb_dsb_long", "sbts_final": "sbts_bsb"}  # chosen 2026-12-01, validation.json
 
 
 def get(name: str) -> SolverConfig:
