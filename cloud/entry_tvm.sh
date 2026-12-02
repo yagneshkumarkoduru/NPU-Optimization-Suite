@@ -8,6 +8,8 @@ MS_SEEDS=${MS_SEEDS:-0,1,2}
 OURS_K=${OURS_K:-24}
 OURS_REFINE=${OURS_REFINE:-8}
 ROUNDS=${ROUNDS:-10}
+OURS_VERSIONS=${OURS_VERSIONS:-v1}
+MS_DB_FROM=${MS_DB_FROM:-}
 apt-get update -y >/dev/null && apt-get install -y python3-venv python3-pip git >/dev/null
 python3 -m venv /opt/venv
 . /opt/venv/bin/activate
@@ -20,7 +22,7 @@ export TVM_NUM_THREADS=$(lscpu -p=CORE | grep -v '^#' | sort -u | wc -l)
 export CODE_COMMIT=$(cat COMMIT 2>/dev/null || echo unknown)
 start=$(date +%s)
 python3 compiler_tvm/run_task.py --tasks "$TASKS" --ms-trials "$MS_TRIALS" --ms-seeds "$MS_SEEDS" \
-  --ours-k "$OURS_K" --ours-refine "$OURS_REFINE" --rounds "$ROUNDS" --out "$RUN_OUT/tvm" 2>&1 | tee "$RUN_OUT/tvm.log"
+  --ours-k "$OURS_K" --ours-refine "$OURS_REFINE" --rounds "$ROUNDS" --ours-versions "$OURS_VERSIONS" ${MS_DB_FROM:+--ms-db-from "$MS_DB_FROM"} --out "$RUN_OUT/tvm" 2>&1 | tee "$RUN_OUT/tvm.log"
 python3 - <<PY
 import json,glob,os
 rows=[json.load(open(f)) for f in glob.glob(os.environ['RUN_OUT']+'/tvm/*.json')]

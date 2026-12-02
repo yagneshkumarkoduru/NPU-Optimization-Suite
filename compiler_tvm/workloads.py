@@ -93,7 +93,21 @@ TASKS = [
     _conv("r50_1x1_14x1024to256", 14, 14, 1024, 256, 1, 1, 0, "resnet50"),
     _gemm("gemm_1024", 1024, 1024, 1024, "gemm"),
 ]
-BY_NAME = {t.name: t for t in TASKS}
+# Second held-out set, defined after the first full batch (2026-12-02) to evaluate the v2
+# template on shapes no method was developed on: ResNet-50 stride-2 3x3 and further 1x1
+# convolutions, BERT-large (hidden 1024, sequence 128) projections and FFN.
+TASKS_V2 = [
+    _conv("r50_s2_3x3_56x128", 56, 56, 128, 128, 3, 2, 1, "resnet50"),
+    _conv("r50_s2_3x3_28x256", 28, 28, 256, 256, 3, 2, 1, "resnet50"),
+    _conv("r50_s2_3x3_14x512", 14, 14, 512, 512, 3, 2, 1, "resnet50"),
+    _conv("r50_1x1_28x128to512", 28, 28, 128, 512, 1, 1, 0, "resnet50"),
+    _conv("r50_1x1_7x2048to512", 7, 7, 2048, 512, 1, 1, 0, "resnet50"),
+    _conv("r50_1x1_56x256to64", 56, 56, 256, 64, 1, 1, 0, "resnet50"),
+    _gemm("bertL_proj_128x1024x1024", 128, 1024, 1024, "bert_large"),
+    _gemm("bertL_ffn1_128x4096x1024", 128, 4096, 1024, "bert_large"),
+    _gemm("bertL_ffn2_128x1024x4096", 128, 1024, 4096, "bert_large"),
+]
+BY_NAME = {t.name: t for t in TASKS + TASKS_V2}
 
 
 def build_te(task: Task):

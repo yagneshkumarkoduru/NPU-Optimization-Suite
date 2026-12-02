@@ -333,15 +333,22 @@ class Model:
         return res
 
 
-def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16):
-    """Apply the template with tile config `cfg` to the PrimFunc; returns the Schedule."""
+def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16, version="v1"):
+    """Apply the template with tile config `cfg` to the PrimFunc; returns the Schedule.
+
+    v1 (frozen before the full batch): padding computed in its own parallel pass at the root.
+    v2 (written after the v1 full-batch results; evaluated on new held-out tasks): the padding
+    is computed inside each parallel tile (compute_at at the fused parallel loop, so the
+    padded halo is produced next to its use and no extra fork-join pass is needed), and
+    cfg["_unroll"] (0, 16 or 64) sets pragma_auto_unroll_max_step on the parallel loop.
+    """
     from tvm import s_tir
 
     sch = s_tir.Schedule(func)
     saxes, raxes = list(spec["spatial"]), list(spec["reduce"])
     vax = spec["vector_axis"]
-    if pad_name is not None:
-        pb = sch.get_sblock(pad_name)
+    pb = sch.get_sblock(pad_name) if pad_name is not None else None
+    if pb is not None and version == "v1":
         h, w, c = sch.get_loops(pb)
         hw = sch.fuse(h, w)
         sch.parallel(hw)
@@ -355,8 +362,7 @@ def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16):
     split = {}
     for a, lp in zip(names, loops):
         split[a] = sch.split(lp, factors=list(cfg[a]))
-    order = [split[a][0] for a in saxes] + [split[a][1] for a in saxes] + [split[a][0] for a in raxes] + \
-            [split[a][2] for a in saxes] + [split[a][1] for a in raxes] + [split[a][3] for a in saxes]
+    order = [split[a][0] for a in saxes] + [split[a][1] for a in saxes] + [split[a][0] for a in raxes] +             [split[a][2] for a in saxes] + [split[a][1] for a in raxes] + [split[a][3] for a in saxes]
     sch.reorder(*order)
     par = sch.fuse(*[split[a][0] for a in saxes])
     sch.parallel(par)
@@ -374,4 +380,15 @@ def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16):
         sch.vectorize(inner)
     init = sch.decompose_reduction(blk, split[raxes[0]][0])
     sch.vectorize(sch.get_loops(init)[-1])
+    if version == "v2":
+        if pb is not None:
+            sch.compute_at(pb, par)
+            pl = sch.get_loops(pb)
+            if spec["reduce"]["ci"] % lanes == 0:
+                _, ci = sch.split(pl[-1], factors=[None, lanes])
+                sch.vectorize(ci)
+        u = int(cfg.get("_unroll", 0))
+        if u:
+            sch.annotate(par, "pragma_auto_unroll_max_step", u)
+            sch.annotate(par, "pragma_unroll_explicit", 1)
     return sch

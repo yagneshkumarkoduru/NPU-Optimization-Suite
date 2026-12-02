@@ -37,7 +37,7 @@ from tvm.s_tir import meta_schedule as ms  # noqa: E402
 from tvm.s_tir.meta_schedule.measure_callback import PyMeasureCallback  # noqa: E402
 
 from compiler_tvm.analytic import MACHINES, Model, apply_schedule  # noqa: E402
-from compiler_tvm.workloads import BY_NAME, TASKS, build_te, reference  # noqa: E402
+from compiler_tvm.workloads import BY_NAME, TASKS, TASKS_V2, build_te, reference  # noqa: E402
 
 CHECKPOINTS = (32, 64, 128, 256, 512, 1000, 2000)
 
@@ -107,10 +107,14 @@ class TrialLog(PyMeasureCallback):
         self.f.flush()
 
 
-def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs):
+def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs, version="v1"):
     t0 = time.perf_counter()
     model = Model(task.spec, machine)
-    ranked, stats = model.search(k=k, seed=seed)
+    if version == "v2":  # half as many tile configs, each measured with and without the unroll pragma
+        ranked0, stats = model.search(k=max(1, k // 2), seed=seed)
+        ranked = [(p, {**c, "_unroll": u}) for p, c in ranked0 for u in (0, 64)]
+    else:
+        ranked, stats = model.search(k=k, seed=seed)
     trials = []
     best = (float("inf"), None, None)
     tried = set()
@@ -122,13 +126,14 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs)
             return
         tried.add(key)
         try:
-            sch = apply_schedule(f, task.spec, cfg, out, pad, lanes=machine.lanes)
+            sch = apply_schedule(f, task.spec, cfg, out, pad, lanes=machine.lanes, version=version)
             lib = tvm.compile(sch.mod, target=target)
             secs = statistics.mean(time_mod(lib, targs))
             err = None
         except Exception as e:  # invalid candidate: recorded, not fatal
             secs, err, lib = None, repr(e)[:200], None
-        trials.append({"stage": stage, "cfg": {a: list(v) for a, v in cfg.items()}, "pred_s": pred, "run_s": secs,
+        trials.append({"stage": stage, "cfg": {a: (list(v) if isinstance(v, tuple) else v) for a, v in cfg.items()},
+                       "pred_s": pred, "run_s": secs,
                        "t": round(time.perf_counter() - t0, 3), "err": err})
         if secs is not None and secs < best[0]:
             best = (secs, cfg, lib)
@@ -139,7 +144,7 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs)
         measured = sorted((t for t in trials if t["run_s"] is not None), key=lambda t: t["run_s"])[:2]
         pool = {}
         for t in measured:
-            base = {a: tuple(v) for a, v in t["cfg"].items()}
+            base = {a: (tuple(v) if isinstance(v, list) else v) for a, v in t["cfg"].items()}
             for nb in model.neighbors(base):
                 if model.regs_ok(nb):
                     pool[tuple(sorted(nb.items()))] = nb
@@ -153,8 +158,8 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs)
             if n >= refine:
                 break
     tune_s = time.perf_counter() - t0
-    return {"tune_s": tune_s, "model_stats": stats, "trials": trials, "best_run_s": best[0],
-            "best_cfg": {a: list(v) for a, v in best[1].items()}}, best[2], best[1]
+    return {"version": version, "tune_s": tune_s, "model_stats": stats, "trials": trials, "best_run_s": best[0],
+            "best_cfg": {a: (list(v) if isinstance(v, tuple) else v) for a, v in best[1].items()}}, best[2], best[1]
 
 
 def run_ms(f, target, trials, seed, eq_time, workdir):
@@ -225,9 +230,12 @@ def main():
     ap.add_argument("--ours-k", type=int, default=24)
     ap.add_argument("--ours-refine", type=int, default=8)
     ap.add_argument("--rounds", type=int, default=10)
+    ap.add_argument("--ours-versions", default="v1", help="comma list of template versions (v1, v2)")
+    ap.add_argument("--ms-db-from", default=None, help="folder <task>/seed<k>/ with finished MetaSchedule databases")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    names = [t.name for t in TASKS] if args.tasks == "all" else args.tasks.split(",")
+    names = [t.name for t in TASKS] if args.tasks == "all" else (
+        [t.name for t in TASKS_V2] if args.tasks == "v2" else args.tasks.split(","))
     seeds = [int(s) for s in args.ms_seeds.split(",") if s != ""]
     mcpu, mname = cpu_mcpu()
     machine = MACHINES[mname]
@@ -244,13 +252,28 @@ def main():
         f, shapes, oname, pad = build_te(task)
         dev = tvm.cpu()
         targs = to_dev(make_args(shapes), shapes[-1], dev)
-        ours, ours_lib_unused, ours_cfg = run_ours(task, f, shapes, oname, pad, target, machine, args.ours_k,
-                                                    args.ours_refine, 0, targs)
-        print(f"[{name}] ours tune {ours['tune_s']:.1f}s best {ours['best_run_s'] * 1e3:.4f} ms", flush=True)
-        mods = {"ours": apply_schedule(f, task.spec, ours_cfg, oname, pad, lanes=machine.lanes).mod}
+        mods, ours_all = {}, {}
+        for ver in args.ours_versions.split(","):
+            res, _, cfg_best = run_ours(task, f, shapes, oname, pad, target, machine, args.ours_k,
+                                        args.ours_refine, 0, targs, version=ver)
+            ours_all[ver] = res
+            key = "ours" if ver == "v1" else f"ours_{ver}"
+            mods[key] = apply_schedule(f, task.spec, cfg_best, oname, pad, lanes=machine.lanes, version=ver).mod
+            print(f"[{name}] ours {ver} tune {res['tune_s']:.1f}s best {res['best_run_s'] * 1e3:.4f} ms", flush=True)
+        ours = ours_all.get("v1", next(iter(ours_all.values())))
+        ref_tune = ours["tune_s"]
         ms_info = {}
         for sd in seeds:
-            info, snaps = run_ms(f, target, args.ms_trials, sd, ours["tune_s"], out / "ms" / name / f"seed{sd}")
+            prior = pathlib.Path(args.ms_db_from) / name / f"seed{sd}" if args.ms_db_from else None
+            if prior is not None and (prior / "database_tuning_record.json").exists():
+                # reuse a finished MetaSchedule run (same instance type) and re-measure its best schedule here
+                db = ms.database.JSONDatabase(str(prior / "database_workload.json"),
+                                              str(prior / "database_tuning_record.json"), allow_missing=False)
+                sch = ms.tir_integration.compile_tir(db, f, target)
+                mods[f"ms_seed{sd}_final"] = sch.mod
+                ms_info[f"seed{sd}"] = {"reused_from": str(prior), "tune_s": None, "trials_run": None}
+                continue
+            info, snaps = run_ms(f, target, args.ms_trials, sd, ref_tune, out / "ms" / name / f"seed{sd}")
             info["snapshots"] = {k: {kk: vv for kk, vv in v.items() if kk != "mod"} for k, v in snaps.items()}
             ms_info[f"seed{sd}"] = info
             for k, v in snaps.items():
@@ -260,12 +283,12 @@ def main():
                   f"runner best {info['best_runner_s'] * 1e3:.4f} ms", flush=True)
         ev = final_eval(mods, target, shapes, task, args.rounds)
         rec = {"task": name, "group": task.group, "shape": task.shape, "flops": task.flops,
-               "machine_model": machine.to_dict(), "ours": ours, "metaschedule": ms_info, "final_eval": ev,
+               "machine_model": machine.to_dict(), "ours": ours, "ours_versions": ours_all,
+               "metaschedule": ms_info, "final_eval": ev,
                "settings": vars(args), "environment": env_info(mcpu),
                "date_utc": datetime.now(timezone.utc).isoformat(),
                "label": "MEASURED (wall clock on AWS CPU; same PrimFunc, same TVM code generator)"}
         path.write_text(json.dumps(rec, indent=1))
-        o = ev["ours"]["median_s"]
         line = " ".join(f"{k}={v['median_s'] * 1e3:.4f}" for k, v in ev.items())
         print(f"[{name}] final (ms): {line}", flush=True)
 
