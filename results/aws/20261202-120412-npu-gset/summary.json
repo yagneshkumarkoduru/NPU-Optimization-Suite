@@ -1,0 +1,21 @@
+{
+ "chosen": {
+  "sbts_final": "sbts_final2"
+ },
+ "summary": {
+  "sbts_final2": {
+   "mean_score": 0.999673431799745,
+   "std_score": 0.0003275970320358874,
+   "hit_rate": 0.4166666666666667,
+   "mean_time_to_ref_hits": 22.164740000000002,
+   "mode": "sbts"
+  },
+  "sbts_final2_amp": {
+   "mean_score": 0.9996629417023969,
+   "std_score": 0.00033739416805328746,
+   "hit_rate": 0.4166666666666667,
+   "mean_time_to_ref_hits": 22.02897,
+   "mode": "sbts"
+  }
+ }
+}

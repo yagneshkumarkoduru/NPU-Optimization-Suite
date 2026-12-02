@@ -53,7 +53,7 @@ def settled_mask(engine, dg, sel, min_free):
     its sign flipped at least once during the sampling phase of the SB ramp or it ended off the
     inelastic wall (|x| < 1). Unsettled spins and their graph neighbours stay free for the tabu
     polish; every other spin is frozen at its SB value. Returns (k, n) bool, True = frozen."""
-    unsettled = (engine.flips[:, sel] > 1.5) | (engine.X[:, sel].abs() < 0.999)
+    unsettled = (engine.flips[:, sel] > 0.5) | (engine.X[:, sel].abs() < 0.999)
     if getattr(dg, "_absW", None) is None:
         W = dg.W
         dg._absW = torch.sparse_csr_tensor(W.crow_indices(), W.col_indices(), W.values().abs(), size=W.shape)

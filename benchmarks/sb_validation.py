@@ -55,7 +55,7 @@ def main():
                 assert abs(r["verified_cut"] - r["best_cut"]) < 1e-6
                 row = {"graph": g.name, "n": g.n, "m": g.m, "config": name, "seed": 10_000 + s,
                        "best_cut": r["verified_cut"], "trajectory": r["trajectory"], "rounds": r["rounds"],
-                       "wall_s": r["wall_s"]}
+                       "wall_s": r["wall_s"], "free_frac_mean": r.get("free_frac_mean")}
                 runs.append(row)
                 new.append(row["best_cut"])
                 with jl.open("a") as f:

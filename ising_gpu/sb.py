@@ -132,7 +132,10 @@ class SBEngine:
 
     def _sample(self):
         S = torch.where(self.X >= 0, 1.0, -1.0)
-        self.flips.add_((S != self.prevS).float())
+        # count flips only in the last 10% of the ramp (earlier, almost every spin still moves:
+        # validation run 20261202-120412 froze nothing with a 30% window)
+        late = (self.k >= int(0.9 * self.cfg.steps)).float()
+        self.flips.add_((S != self.prevS).float() * late)
         self.prevS.copy_(S)
         c = self.dg.cuts(S)
         better = c > self.best_cut

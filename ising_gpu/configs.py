@@ -75,6 +75,11 @@ CONFIGS = {
     # amplitude-guided tabu (candidate contribution): sbts_final2 with tabu restricted to unsettled spins
     "sbts_final2_amp": _ts("dsb", steps=32000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
                            ts_chunk=20000, amp_guided=True),
+    # tabu-heavier pair (tabu has a larger share of the budget), with and without amplitude guidance
+    "sbts_dsb8k_2e5": _ts("dsb", steps=8000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=200000,
+                          ts_chunk=50000),
+    "sbts_dsb8k_2e5_amp": _ts("dsb", steps=8000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=200000,
+                              ts_chunk=50000, amp_guided=True),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)
