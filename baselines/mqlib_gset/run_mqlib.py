@@ -1,4 +1,4 @@
-﻿"""Run published MQLib heuristics (Dunning, Gupta, Silberholz, INFORMS J. Comput. 2018;
+"""Run published MQLib heuristics (Dunning, Gupta, Silberholz, INFORMS J. Comput. 2018;
 code github.com/MQLib/MQLib, used unmodified as the baseline) on the G-set at the same
 per-instance wall-clock budget as the in-house GPU solver.
 
@@ -34,9 +34,14 @@ def budget_for(n):
 
 def run_one(binp, gdir, heur, gid, seed, budget):
     # run from the MQLib folder: the hyper-heuristic loads its models from hhdata/
-    cmd = ["wsl", "--cd", binp, "-e", "./bin/MQLib", "-fM", f"{gdir}/G{gid}", "-r", str(budget), "-s", str(seed)]
-    cmd[5:5] = ["-hh"] if heur == "HH" else ["-h", heur]
-    out = subprocess.run(cmd, capture_output=True, text=True, timeout=budget * 4 + 120).stdout.strip()
+    args = ["-fM", f"{gdir}/G{gid}", "-r", str(budget), "-s", str(seed)]
+    args[0:0] = ["-hh"] if heur == "HH" else ["-h", heur]
+    if os.environ.get("MQLIB_NATIVE"):  # Linux host: run the binary directly
+        out = subprocess.run(["./bin/MQLib"] + args, cwd=binp, capture_output=True, text=True,
+                             timeout=budget * 4 + 120).stdout.strip()
+    else:  # Windows host: run inside WSL
+        out = subprocess.run(["wsl", "--cd", binp, "-e", "./bin/MQLib"] + args, capture_output=True, text=True,
+                             timeout=budget * 4 + 120).stdout.strip()
     line = [ln for ln in out.splitlines() if ln.strip()][0]
     # runtime,heuristic,"file",objective,time,[t:obj;t:obj...]
     parts = line.split(",")
@@ -64,8 +69,14 @@ def main():
     args = ap.parse_args()
     binp, gdir = os.environ["MQLIB_BIN"], os.environ["GSET_DIR_WSL"]
     a, b = map(int, args.seeds.split("-"))
-    ids = GSET_IDS if args.ids == "all" else [int(x) for x in args.ids.split(",")]
-    outdir = _ROOT / "results" / "gset" / args.tag
+    if args.ids == "all":
+        ids = GSET_IDS
+    elif args.ids == "large":
+        ids = [i for i in GSET_IDS if i >= 55]
+    else:
+        ids = [int(x) for x in args.ids.split(",")]
+    out_root = os.environ.get("GSET_OUT_ROOT")
+    outdir = (pathlib.Path(out_root) if out_root else _ROOT / "results" / "gset") / args.tag
     outdir.mkdir(parents=True, exist_ok=True)
     path = outdir / "mqlib_runs.jsonl"
     done = set()
@@ -74,9 +85,10 @@ def main():
             r = json.loads(ln)
             done.add((r["heuristic"], r["instance"], r["seed"]))
     meta = {"tag": args.tag, "command": "python baselines/mqlib_gset/run_mqlib.py " + " ".join(sys.argv[1:]),
-            "mqlib_commit": "585496274af5abb0849d0d47e135496b4688680b", "build": "WSL Ubuntu 24.04, g++ 13.3.0, Makefile -O2",
+            "mqlib_commit": os.environ.get("MQLIB_COMMIT", "585496274af5abb0849d0d47e135496b4688680b"),
+            "build": os.environ.get("MQLIB_BUILD", "WSL Ubuntu 24.04, g++ 13.3.0, Makefile -O2"),
             "workers": args.workers, "date_utc": datetime.now(timezone.utc).isoformat(),
-            "label": "MEASURED (published baseline code, wall clock on local CPU, single-threaded runs)"}
+            "label": os.environ.get("MQLIB_LABEL", "MEASURED (published baseline code, wall clock on local CPU, single-threaded runs)")}
     (outdir / f"mqlib_meta_{datetime.now().strftime('%Y%m%dT%H%M%S')}.json").write_text(json.dumps(meta, indent=1))
     jobs = []
     # largest budgets first for load balance

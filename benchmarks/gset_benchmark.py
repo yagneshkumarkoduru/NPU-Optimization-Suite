@@ -77,13 +77,17 @@ def main():
     ap.add_argument("--budget", type=float, default=None)
     ap.add_argument("--tag", required=True)
     ap.add_argument("--gset-dir", default=os.environ.get("GSET_DIR"))
+    ap.add_argument("--out-root", default=os.environ.get("GSET_OUT_ROOT"),
+                    help="folder that receives <tag>/ (default results/gset)")
+    ap.add_argument("--label", default=os.environ.get("GSET_LABEL",
+                    "MEASURED (real public benchmark, wall clock on local GPU)"))
     args = ap.parse_args()
     if not args.gset_dir:
         sys.exit("set GSET_DIR or pass --gset-dir")
     a, b = map(int, args.seeds.split("-")) if "-" in args.seeds else (int(args.seeds), int(args.seeds))
     seeds = list(range(a, b + 1))
     ids = parse_range(args.ids)
-    outdir = _ROOT / "results" / "gset" / args.tag
+    outdir = (pathlib.Path(args.out_root) if args.out_root else _ROOT / "results" / "gset") / args.tag
     outdir.mkdir(parents=True, exist_ok=True)
     runs_path = outdir / f"runs_{args.config}.jsonl"
     done = set()
@@ -97,7 +101,7 @@ def main():
             "budget_rule": "10 s for n<=3000, 30 s for n>=5000" if args.budget is None else f"{args.budget} s",
             "dataset": "G-set, Stanford copy (web.stanford.edu/~yyye/yyye/Gset/), 71 instances",
             "environment": env_info(), "date_utc": datetime.now(timezone.utc).isoformat(),
-            "label": "MEASURED (real public benchmark, wall clock on local GPU)"}
+            "label": args.label}
     (outdir / f"meta_{datetime.now().strftime('%Y%m%dT%H%M%S')}.json").write_text(json.dumps(meta, indent=1))
     # warm-up CUDA context once (excluded from all runs, like a solver binary already loaded)
     torch.zeros(1, device="cuda").sum().item()
