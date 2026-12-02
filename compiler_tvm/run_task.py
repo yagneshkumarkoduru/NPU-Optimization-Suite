@@ -21,6 +21,7 @@ import json
 import os
 import pathlib
 import platform
+import random
 import statistics
 import subprocess
 import sys
@@ -109,9 +110,26 @@ class TrialLog(PyMeasureCallback):
 
 def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs, version="v1", search_budget=96):
     t0 = time.perf_counter()
+    # "v3rand" = ablation of the analytic model: same template, padding, packing, trial budget and
+    # local-search moves as v3, but candidates are drawn uniformly at random and visited in random
+    # order instead of being ranked by the model
+    ablate = version.endswith("rand")
+    version = version[:-4] if ablate else version
+    rng = random.Random(1234 + seed)
     spec_m = v3_plan(task.spec, task.kind, machine.lanes)[0] if version == "v3" else task.spec
     model = Model(spec_m, machine)
-    if version in ("v2", "v3"):  # half as many tile configs, each measured with and without the unroll pragma
+    if ablate:
+        opts = model.axis_options()
+        axes = model.saxes + model.raxes
+        ranked0, guard = [], 0
+        while len(ranked0) < max(1, k // 2) and guard < 100000:
+            guard += 1
+            c = {a: rng.choice(opts[a]) for a in axes}
+            if model.regs_ok(c) and c not in [x for _, x in ranked0]:
+                ranked0.append((model.predict(c), c))
+        stats = {"mode": "random (model ablation)"}
+        ranked = [(p, {**c, "_unroll": u}) for p, c in ranked0 for u in (0, 64)]
+    elif version in ("v2", "v3"):  # half as many tile configs, each measured with and without the unroll pragma
         ranked0, stats = model.search(k=max(1, k // 2), seed=seed)
         ranked = [(p, {**c, "_unroll": u}) for p, c in ranked0 for u in (0, 64)]
     else:
@@ -159,7 +177,12 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs,
                         pool[tuple(sorted(nb.items()))] = nb
             if not pool:
                 break
-            cands = sorted(((model.predict(nb), nb) for nb in pool.values()), key=lambda x: x[0])[:8]
+            if ablate:
+                vals = list(pool.values())
+                rng.shuffle(vals)
+                cands = [(model.predict(nb), nb) for nb in vals[:8]]
+            else:
+                cands = sorted(((model.predict(nb), nb) for nb in pool.values()), key=lambda x: x[0])[:8]
             for pred, nb in cands:
                 measure(nb, pred, "local_search")
             stale = stale + 1 if best[0] > before * 0.995 else 0
@@ -182,7 +205,7 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs,
             if n >= refine:
                 break
     tune_s = time.perf_counter() - t0
-    return {"version": version, "tune_s": tune_s, "model_stats": stats, "trials": trials, "best_run_s": best[0],
+    return {"version": version + ("rand" if ablate else ""), "tune_s": tune_s, "model_stats": stats, "trials": trials, "best_run_s": best[0],
             "best_cfg": {a: (list(v) if isinstance(v, tuple) else v) for a, v in best[1].items()}}, best[2], best[1]
 
 
@@ -254,7 +277,8 @@ def main():
     ap.add_argument("--ours-k", type=int, default=24)
     ap.add_argument("--ours-refine", type=int, default=8)
     ap.add_argument("--rounds", type=int, default=10)
-    ap.add_argument("--ours-versions", default="v1", help="comma list of template versions (v1, v2)")
+    ap.add_argument("--ours-versions", default="v1", help="comma list of template versions (v1, v2, v3, v3rand)")
+    ap.add_argument("--seed", type=int, default=0, help="seed of the in-house search (model search sampling, ablation)")
     ap.add_argument("--ms-db-from", default=None, help="folder <task>/seed<k>/ with finished MetaSchedule databases")
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -280,11 +304,11 @@ def main():
         mods, ours_all = {}, {}
         for ver in args.ours_versions.split(","):
             res, _, cfg_best = run_ours(task, f, shapes, oname, pad, target, machine, args.ours_k,
-                                        args.ours_refine, 0, targs, version=ver)
+                                        args.ours_refine, args.seed, targs, version=ver)
             ours_all[ver] = res
             key = "ours" if ver == "v1" else f"ours_{ver}"
-            mods[key] = apply_schedule(f, task.spec, cfg_best, oname, pad, lanes=machine.lanes, version=ver,
-                                       kind=task.kind).mod
+            mods[key] = apply_schedule(f, task.spec, cfg_best, oname, pad, lanes=machine.lanes,
+                                       version=ver[:-4] if ver.endswith("rand") else ver, kind=task.kind).mod
             print(f"[{name}] ours {ver} tune {res['tune_s']:.1f}s best {res['best_run_s'] * 1e3:.4f} ms", flush=True)
         ours = ours_all.get("v1", next(iter(ours_all.values())))
         ref_tune = ours["tune_s"]
