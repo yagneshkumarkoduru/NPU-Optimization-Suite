@@ -39,9 +39,29 @@ class SolverConfig:
     elite_size: int = 16
     block: int = 64
     tabu_impl: str = "torch"  # "torch" (BatchedTabu) or "cuda" (fused kernel, tabu_cuda.py)
+    amp_guided: bool = False  # amplitude-guided tabu: freeze spins the SB run left settled (cuda tabu only)
+    amp_min_free: float = 0.02  # if fewer spins than this fraction are unsettled, freeze nothing
 
     def to_dict(self):
         return asdict(self)
+
+
+@torch.no_grad()
+def settled_mask(engine, dg, sel, min_free):
+    """Amplitude-guided tabu (candidate contribution, 2026-12-02): a spin is unsettled in a replica if
+    its sign flipped at least once during the sampling phase of the SB ramp or it ended off the
+    inelastic wall (|x| < 1). Unsettled spins and their graph neighbours stay free for the tabu
+    polish; every other spin is frozen at its SB value. Returns (k, n) bool, True = frozen."""
+    unsettled = (engine.flips[:, sel] > 1.5) | (engine.X[:, sel].abs() < 0.999)
+    if getattr(dg, "_absW", None) is None:
+        W = dg.W
+        dg._absW = torch.sparse_csr_tensor(W.crow_indices(), W.col_indices(), W.values().abs(), size=W.shape)
+    near = (dg._absW @ unsettled.float()) > 0
+    free = unsettled | near
+    frac = free.float().mean(0)  # per replica
+    frozen = ~free
+    frozen[:, frac < min_free] = False  # too few unsettled spins (e.g. ramp cut by the deadline): no freezing
+    return frozen.T.contiguous()
 
 
 def solve(g: Graph, budget_s: float, seed: int, cfg: SolverConfig, device="cuda", target: float | None = None,
@@ -60,6 +80,7 @@ def solve(g: Graph, budget_s: float, seed: int, cfg: SolverConfig, device="cuda"
     tabu = None
     rounds = 0
     ttt = None
+    free_fracs = []
 
     def record(c, state):
         nonlocal best, best_state, ttt
@@ -104,8 +125,12 @@ def solve(g: Graph, budget_s: float, seed: int, cfg: SolverConfig, device="cuda"
                 tabu = CudaTabu(dg, k, gen)
             else:
                 tabu = BatchedTabu(dg, k, gen, block=cfg.block)
+        frozen = None
+        if cfg.amp_guided:
+            frozen = settled_mask(engine, dg, sel, cfg.amp_min_free)
+            free_fracs.append(float(1.0 - frozen.float().mean()))
         tabu.load(S[:, sel].T.contiguous(), max(3, int(cfg.tenure_min_frac * n)),
-                  max(1, int(cfg.tenure_span_frac * n)))
+                  max(1, int(cfg.tenure_span_frac * n)), **({"frozen": frozen} if frozen is not None else {}))
         done = 0
         while done < cfg.ts_iters_per_round and elapsed() < budget_s:
             tabu.run(cfg.ts_chunk)
@@ -136,6 +161,7 @@ def solve(g: Graph, budget_s: float, seed: int, cfg: SolverConfig, device="cuda"
         "time_to_target_s": ttt,
         "trajectory": [(round(a, 4), b) for a, b in traj],
         "rounds": rounds,
+        "free_frac_mean": (sum(free_fracs) / len(free_fracs)) if free_fracs else None,
         "wall_s": total,
         "state": s_np,
     }

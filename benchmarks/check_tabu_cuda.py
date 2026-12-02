@@ -69,6 +69,25 @@ def main():
             res[name] = row
             print(g.name, name, {k: (round(v, 3) if isinstance(v, float) else v) for k, v in row.items()}, flush=True)
         rep["cases"].append(res)
+    # frozen-spin mask: frozen spins must keep their start value
+    g = torus(100, 50, True, 4)
+    dg = DeviceGraph(g)
+    gen = torch.Generator(device="cuda")
+    gen.manual_seed(1)
+    S0 = torch.where(torch.rand((64, g.n), generator=gen, device="cuda") < 0.5, -1, 1).to(torch.int8)
+    fz = torch.rand((64, g.n), generator=gen, device="cuda") < 0.7
+    tb = CudaTabu(dg, 64, gen)
+    tb.load(S0.clone(), 50, 250, frozen=fz)
+    tb.run(100000)
+    torch.cuda.synchronize()
+    moved = bool(((tb.s != S0) & fz).any())
+    bmoved = bool(((tb.best_s != S0) & fz).any())
+    sf = tb.s.float()
+    gerr = float((tb.g.float() - sf * dg.matmul(sf.T.contiguous()).T).abs().max())
+    okf = (not moved) and (not bmoved) and gerr == 0
+    rep["frozen_mask_test"] = {"frozen_moved": moved, "best_frozen_moved": bmoved, "gain_err": gerr, "ok": okf}
+    print("frozen mask test", rep["frozen_mask_test"], flush=True)
+    ok_all &= okf
     rep["all_ok"] = ok_all
     rep["gpu"] = torch.cuda.get_device_name(0)
     pathlib.Path(args.out).write_text(json.dumps(rep, indent=1))

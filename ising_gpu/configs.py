@@ -72,6 +72,9 @@ CONFIGS = {
     "abl_dsb32k_notabu": _sb("dsb", steps=32000, sample_every=10),
     "abl_final2_cold": _ts("dsb", steps=32000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
                            ts_chunk=20000, warm_prob=0.0),
+    # amplitude-guided tabu (candidate contribution): sbts_final2 with tabu restricted to unsettled spins
+    "sbts_final2_amp": _ts("dsb", steps=32000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
+                           ts_chunk=20000, amp_guided=True),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)

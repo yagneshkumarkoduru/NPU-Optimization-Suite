@@ -48,11 +48,12 @@ __device__ __forceinline__ void wmax(int &k, int &i) {
   }
 }
 
-__device__ __forceinline__ void recompute(int b, int n, const int* G, const int* T, int it, unsigned seed,
-                                          int* sh, int lane) {
+__device__ __forceinline__ void recompute(int b, int n, const int* G, const int* T, const signed char* FZ,
+                                          int it, unsigned seed, int* sh, int lane) {
   int lo = b * BS, hi = min(n, lo + BS);
   int ek = NEGK, ei = -1, ak = NEGK, ai = -1;
   for (int v = lo + lane; v < hi; v += 32) {
+    if (FZ[v]) continue;  // frozen spin (amplitude-guided tabu): never a candidate
     int key = ((G[v] + 16384) << 15) | tie15(v, seed);
     if (key > ak) { ak = key; ai = v; }
     if (T[v] <= it && key > ek) { ek = key; ei = v; }
@@ -65,20 +66,21 @@ __device__ __forceinline__ void recompute(int b, int n, const int* G, const int*
 __global__ void tabu_kernel(int n, int D, int nb, int iters, int Tmax,
                             signed char* s_all, int* g_all, int* t_all, signed char* bs_all, int* ring_all,
                             int* cut_a, int* best_a, int* it_a, const int* ten_a, const int* seed_a,
-                            const int* __restrict__ nbr, const int* __restrict__ wt) {
+                            const int* __restrict__ nbr, const int* __restrict__ wt, const signed char* fz_all) {
   extern __shared__ int sh[];
   const int r = blockIdx.x, lane = threadIdx.x;
   const size_t off = (size_t)r * n;
   signed char* S = s_all + off; int* G = g_all + off; int* T = t_all + off; signed char* BSv = bs_all + off;
   int* RING = ring_all + (size_t)r * Tmax;
+  const signed char* FZ = fz_all + off;
   int it = it_a[r], ten = ten_a[r], c = cut_a[r], bc = best_a[r];
   unsigned seed = (unsigned)seed_a[r];
   int pend = 0;
-  for (int b = 0; b < nb; ++b) recompute(b, n, G, T, it, seed, sh, lane);
+  for (int b = 0; b < nb; ++b) recompute(b, n, G, T, FZ, it, seed, sh, lane);
   for (int step = 0; step < iters; ++step) {
     if (it >= ten) {
       int u = RING[(it - ten) % Tmax];
-      if (u >= 0) recompute(u / BS, n, G, T, it, seed, sh, lane);
+      if (u >= 0) recompute(u / BS, n, G, T, FZ, it, seed, sh, lane);
     }
     int ek = NEGK, ei = -1, ak = NEGK, ai = -1;
     for (int b = lane; b < nb; b += 32) {
@@ -87,6 +89,7 @@ __global__ void tabu_kernel(int n, int D, int nb, int iters, int Tmax,
     }
     wmax(ek, ei); wmax(ak, ai);
     int ag = (ak >> 15) - 16384;
+    if (ai < 0) break;  // every spin frozen
     int v = (ei < 0 || c + ag > bc) ? ai : ei;
     int g = G[v];
     if (pend && c + g <= bc) {
@@ -106,11 +109,11 @@ __global__ void tabu_kernel(int n, int D, int nb, int iters, int Tmax,
     c += g; ++it;
     if (c > bc) { bc = c; pend = 1; }
     int vb = v / BS, last = vb;
-    recompute(vb, n, G, T, it, seed, sh, lane);
+    recompute(vb, n, G, T, FZ, it, seed, sh, lane);
     for (int d = 0; d < D; ++d) {
       if (!wt[base + d]) continue;
       int jb = nbr[base + d] / BS;
-      if (jb != vb && jb != last) { recompute(jb, n, G, T, it, seed, sh, lane); last = jb; }
+      if (jb != vb && jb != last) { recompute(jb, n, G, T, FZ, it, seed, sh, lane); last = jb; }
     }
   }
   if (pend) { for (int x = lane; x < n; x += 32) BSv[x] = S[x]; }
@@ -120,7 +123,7 @@ __global__ void tabu_kernel(int n, int D, int nb, int iters, int Tmax,
 
 void tabu_run(torch::Tensor s, torch::Tensor g, torch::Tensor t, torch::Tensor bs, torch::Tensor ring,
               torch::Tensor cut, torch::Tensor best, torch::Tensor itc, torch::Tensor ten, torch::Tensor seed,
-              torch::Tensor nbr, torch::Tensor wt, int64_t iters) {
+              torch::Tensor nbr, torch::Tensor wt, torch::Tensor fz, int64_t iters) {
   int R = s.size(0), n = s.size(1), D = nbr.size(1), Tmax = ring.size(1);
   int nb = (n + BS - 1) / BS;
   size_t shm = (size_t)nb * 4 * sizeof(int);
@@ -128,14 +131,14 @@ void tabu_run(torch::Tensor s, torch::Tensor g, torch::Tensor t, torch::Tensor b
   tabu_kernel<<<R, 32, shm, stream>>>(n, D, nb, (int)iters, Tmax,
       s.data_ptr<int8_t>(), g.data_ptr<int>(), t.data_ptr<int>(), bs.data_ptr<int8_t>(), ring.data_ptr<int>(),
       cut.data_ptr<int>(), best.data_ptr<int>(), itc.data_ptr<int>(), ten.data_ptr<int>(), seed.data_ptr<int>(),
-      nbr.data_ptr<int>(), wt.data_ptr<int>());
+      nbr.data_ptr<int>(), wt.data_ptr<int>(), fz.data_ptr<int8_t>());
   C10_CUDA_KERNEL_LAUNCH_CHECK();
 }
 """
 
 _CPP_SRC = ("void tabu_run(torch::Tensor s, torch::Tensor g, torch::Tensor t, torch::Tensor bs, torch::Tensor ring, "
             "torch::Tensor cut, torch::Tensor best, torch::Tensor itc, torch::Tensor ten, torch::Tensor seed, "
-            "torch::Tensor nbr, torch::Tensor wt, int64_t iters);")
+            "torch::Tensor nbr, torch::Tensor wt, torch::Tensor fz, int64_t iters);")
 
 _EXT = None
 
@@ -144,7 +147,7 @@ def _ext():
     global _EXT
     if _EXT is None:
         from torch.utils.cpp_extension import load_inline
-        _EXT = load_inline(name="ising_tabu_cuda_v1", cpp_sources=_CPP_SRC, cuda_sources=_CUDA_SRC,
+        _EXT = load_inline(name="ising_tabu_cuda_v2", cpp_sources=_CPP_SRC, cuda_sources=_CUDA_SRC,
                            functions=["tabu_run"], extra_cuda_cflags=["-O3"], verbose=False)
     return _EXT
 
@@ -170,6 +173,7 @@ class CudaTabu:
         self.ten = torch.zeros((R,), dtype=torch.int32, device=dev)
         self.seed = torch.zeros((R,), dtype=torch.int32, device=dev)
         self.ring = None
+        self.fz = torch.zeros((R, n), dtype=torch.int8, device=dev)  # 1 = frozen (amplitude-guided tabu)
         _ext()
 
     @property
@@ -181,7 +185,11 @@ class CudaTabu:
         return self.bs
 
     @torch.no_grad()
-    def load(self, S_rn: torch.Tensor, tenure_min: int, tenure_span: int):
+    def load(self, S_rn: torch.Tensor, tenure_min: int, tenure_span: int, frozen: torch.Tensor | None = None):
+        if frozen is None:
+            self.fz.zero_()
+        else:
+            self.fz.copy_(frozen.to(torch.int8))
         sf = S_rn.float()
         h = self.dg.matmul(sf.T.contiguous()).T
         g = (sf * h).round()
@@ -207,4 +215,4 @@ class CudaTabu:
     @torch.no_grad()
     def run(self, iters: int):
         _ext().tabu_run(self.s, self.g, self.t, self.bs, self.ring, self.cut, self.best, self.itc, self.ten,
-                        self.seed, self.dg._nbr32, self.dg._wt32, int(iters))
+                        self.seed, self.dg._nbr32, self.dg._wt32, self.fz, int(iters))

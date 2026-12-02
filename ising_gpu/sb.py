@@ -92,6 +92,10 @@ class SBEngine:
         self.best_cut = torch.zeros((R,), device=dev)
         self.best_S = torch.ones((n, R), device=dev)
         self.last_cut = torch.zeros((R,), device=dev)
+        # settledness statistics for amplitude-guided tabu (sampling phase only): sign flips of each
+        # spin between consecutive samples
+        self.flips = torch.zeros((n, R), device=dev)
+        self.prevS = torch.zeros((n, R), device=dev)
         self.k = torch.zeros((), dtype=torch.long, device=dev)
         self.pump = torch.zeros((cfg.steps + 1,), device=dev)  # -(a0 - a(t))
         self.noise_amp = torch.zeros((cfg.steps + 1,), device=dev)
@@ -128,6 +132,8 @@ class SBEngine:
 
     def _sample(self):
         S = torch.where(self.X >= 0, 1.0, -1.0)
+        self.flips.add_((S != self.prevS).float())
+        self.prevS.copy_(S)
         c = self.dg.cuts(S)
         better = c > self.best_cut
         self.best_cut.copy_(torch.where(better, c, self.best_cut))
@@ -174,6 +180,8 @@ class SBEngine:
         self.Y.copy_(0.02 * (torch.rand((n, R), generator=gen, device=dev) - 0.5))
         self.dt.fill_(self.dt_cap)
         self.best_cut.fill_(-float("inf"))
+        self.flips.zero_()
+        self.prevS.zero_()
         self.last_cut.fill_(-float("inf"))
         self.k.zero_()
         nblocks = cfg.steps // self.block
