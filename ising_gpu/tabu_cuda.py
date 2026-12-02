@@ -1,4 +1,4 @@
-"""Fused CUDA tabu search for Max-Cut (this work): one warp per chain, whole search in one kernel.
+"""Fused CUDA tabu search for Max-Cut (GPU engineering of published tabu search): one warp per chain, whole search in one kernel.
 
 The PyTorch BatchedTabu issues about 15 kernels per iteration, each touching the full
 (chains x n) gain array, so its iteration rate is bounded by memory traffic and launch

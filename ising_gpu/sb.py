@@ -9,10 +9,10 @@ dsb   discrete SB (same paper): force c0*J sign(x).
 hdsb  heated dSB: momentum is amplified by (1 + gamma*dt) each step before the walls act,
       after the "heated SB" idea of Kanao & Goto (Commun. Phys. 2022); reimplemented here
       from the published description, not from their code.
-sdsb  stochastic dSB (this work): Gaussian kicks on y with an annealed amplitude
+sdsb  stochastic dSB (incremental; cf. Kanao and Goto, Commun. Phys. 2022, thermal fluctuation): Gaussian kicks on y with an annealed amplitude
       T(t) = T0 * (1 - t/M), added to dSB.
 
-Additions of this work (switchable; settings chosen on synthetic validation graphs only):
+Engineering additions (switchable; settings chosen on synthetic validation graphs only):
   * stability-capped time step: the symplectic-Euler update is unstable when
     dt^2 (a0 + c0 rho(W)) > 4 (rho = spectral radius). Graphs with all-positive
     weights (G1-G5, G22-G26, ...) have rho ~ mean degree, and with Goto's c0 and

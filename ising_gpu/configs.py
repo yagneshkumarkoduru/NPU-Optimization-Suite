@@ -31,14 +31,14 @@ CONFIGS = {
     "sb_sdsb": _sb("sdsb", T0=0.05, sample_every=10),
     "sb_dsb_adaptive": _sb("dsb", sample_every=10, adaptive=True),
     "sb_dsb_long": _sb("dsb", steps=4000, sample_every=10),
-    # SB + GPU tabu hybrid (this work)
+    # SB + GPU tabu hybrid (combination of published methods; cf. TESB, Commun. Phys. 2026)
     "sbts_dsb": _ts("dsb"),
     "sbts_bsb": _ts("bsb"),
     "sbts_dsb_cold": _ts("dsb", warm_prob=0.0),
     "sbts_dsb_longts": _ts("dsb", ts_iters_per_round=100000),
     "sbts_dsb_tenure_hi": _ts("dsb", tenure_min_frac=0.02, tenure_span_frac=0.10),
     "sbts_dsb_shortts": _ts("dsb", ts_iters_per_round=5000, ts_chunk=1000),
-    # fused CUDA tabu (this work, tabu_cuda.py); candidates for the large-graph validation
+    # fused CUDA tabu (engineering, tabu_cuda.py); candidates for the large-graph validation
     "sbts_cu_64_2e5": _ts("bsb", tabu_impl="cuda", ts_chains=64, ts_iters_per_round=200000, ts_chunk=20000),
     "sbts_cu_256_2e5": _ts("bsb", tabu_impl="cuda", ts_chains=256, ts_iters_per_round=200000, ts_chunk=20000),
     "sbts_cu_64_1e6": _ts("bsb", tabu_impl="cuda", ts_chains=64, ts_iters_per_round=1000000, ts_chunk=50000),

@@ -2,7 +2,8 @@
 
 mode="sb"    : SB family alone. Batches of R replicas are restarted until the
                wall-clock budget is spent; best cut over all replicas is kept.
-mode="sbts"  : SB + batched GPU tabu search (this work). Each round runs one SB
+mode="sbts"  : SB + batched GPU tabu search (a combination of published methods: discrete SB,
+               Goto et al. 2021; tabu search; close to TESB, Commun. Phys. 2026). Each round runs one SB
                batch (cold start, or warm start around elite solutions), takes the
                top-k SB states, and polishes them with batched tabu search; the best
                tabu states form an elite pool used for warm restarts.

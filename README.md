@@ -25,7 +25,7 @@ Accelerating deep learning models on domain-specific Neural Processing Units (NP
 
 Traditional compilers treat these layers as independent, decoupled optimization passes, introducing severe phase-ordering pathologies. 
 
-The **NPU Optimization Suite** unifies these three subsystems into a cohesive, production-grade compiler pipeline:
+The **NPU Optimization Suite** combines these three subsystems into one research compiler pipeline (analytical models and Python reference implementations):
 
 > **Evidence status (2026-09-10):** All headline numbers in this README are traced to exact output files and live re-runs. See [**`EVIDENCE.md`**](EVIDENCE.md) for the verification log. All metrics are computed from the models in this repository; timing-based figures vary run to run.
 
@@ -61,11 +61,11 @@ The **NPU Optimization Suite** unifies these three subsystems into a cohesive, p
 
 ## 2. Implementation Architecture
 
-The suite provides three implementation targets detailed in [`docs/IMPLEMENTATION_VERSIONS.md`](docs/IMPLEMENTATION_VERSIONS.md). Complete mathematical and physical proofs are documented in [`docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md`](docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md).
+The suite provides three implementation targets detailed in [`docs/IMPLEMENTATION_VERSIONS.md`](docs/IMPLEMENTATION_VERSIONS.md). The derivations are written up in [`docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md`](docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md).
 
 ### 2.1 Implementation Matrix
 
-| Component | Target Substrate | Core Algorithmic Formulation | Primary Memory Scope | Key Performance Breakthrough | Source Code |
+| Component | Target Substrate | Core Algorithmic Formulation | Primary Memory Scope | Measured or modeled result | Source Code |
 | :--- | :--- | :--- | :---: | :---: | :---: |
 | **Polyhedral Loop Tiling** | On-Chip Matrix Core | Iteration Space Convex Polyhedra, TVM-TIR | L1 Scratchpad ($64\text{ KB}$) | **11.1x - 79.5x** lower DRAM traffic than the *no-reuse naive* baseline (analytic model; see `results/real_workloads/real_layer_benchmark.json`) | [`implementations/v1_polyhedral_loop_tiling/`](implementations/v1_polyhedral_loop_tiling/) |
 | **Roofline DMA Double-Buffering** | Systolic Array + DMA | Williams Roofline & Asynchronous Ping-Pong | L1 / L2 / DRAM Hierarchy | **$1.82\times$ Speedup**, $45.10\%$ Latency Hidden | [`implementations/v2_roofline_dma_double_buffering/`](implementations/v2_roofline_dma_double_buffering/) |
@@ -87,7 +87,7 @@ The suite provides three implementation targets detailed in [`docs/IMPLEMENTATIO
   - In-register tensor streaming (**90.7% peak live activation compression**, computed by the fusion simulator).
 
 - [**`quantum_bifurcation_qaoa/`**](quantum_bifurcation_qaoa/):
-  - Ballistic Simulated Bifurcation Algorithm with a measured Simulated Annealing baseline. Measured on the 32-variable unified-pipeline instance (timings vary run to run, see [**`EVIDENCE.md`**](EVIDENCE.md)): single-run bSBA (150 steps) takes 1.6-2.1 ms but finds a worse energy (-33.6 vs SA's -42.76); bSBA with best-of-8 restarts (deterministic seed ramp) plus a feasibility-preserving 1-opt Ising-energy polish totals 12.9-14.4 ms and ties the SA baseline's best energy (-42.76) while the 400-sweep SA takes 28.2-41.0 ms, i.e. the same solution quality at 2.2-2.5x less wall time across paired runs. The QAOA depth sweep (p = 1, 2, 3, 2p-parameter multi-start COBYLA vs exhaustive 2^14 ground state) measures approximation ratios 0.433 / 0.595 / 0.694.
+  - Ballistic Simulated Bifurcation Algorithm with a measured Simulated Annealing baseline. Measured on the 32-variable unified-pipeline instance (timings vary run to run, see [**`EVIDENCE.md`**](EVIDENCE.md)): single-run bSBA (150 steps) takes 1.6-2.1 ms but finds a worse energy (-33.6 vs SA's -42.76); bSBA with best-of-8 restarts (deterministic seed ramp) plus a feasibility-preserving 1-opt Ising-energy polish totals 12.9-14.4 ms and ties the SA baseline's best energy (-42.76) while the 400-sweep SA takes 28.2-41.0 ms, i.e. the same solution quality at 2.2-2.5x less wall time across paired runs, against a weak baseline (400-sweep pure-Python SA on one 32-variable instance; see EVIDENCE.md). The QAOA depth sweep (p = 1, 2, 3, 2p-parameter multi-start COBYLA vs exhaustive 2^14 ground state) measures approximation ratios 0.433 / 0.595 / 0.694.
 
 - [**`baselines/`**](baselines/):
   - In-repo classical tiling baselines (no-tiling, naive fixed grid, greedy power-of-two) computed with the tiling engine's own INT8/INT32 cost model, plus an optional external TVM comparison harness.
