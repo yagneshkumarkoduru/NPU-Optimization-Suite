@@ -68,6 +68,10 @@ CONFIGS = {
                                  ts_chunk=5000),
     "sbts_cu_dsb32k_64_2e4": _ts("dsb", steps=32000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
                                  ts_chunk=20000),
+    # ablations of sbts_final2 (G-set test, 2026-12-02): remove the tabu polish / the elite warm restarts
+    "abl_dsb32k_notabu": _sb("dsb", steps=32000, sample_every=10),
+    "abl_final2_cold": _ts("dsb", steps=32000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
+                           ts_chunk=20000, warm_prob=0.0),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)
