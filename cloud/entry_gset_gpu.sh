@@ -7,6 +7,8 @@ SEEDS=${SEEDS:-0-0}
 IDS=${IDS:-55-81}
 TAG=${TAG:-pilot}
 BUDGET=${BUDGET:-}
+pip install -q ninja 2>&1 | tail -1 || true
+export PATH=/usr/local/cuda/bin:$PATH
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv | tee "$RUN_OUT/gpu.txt"
 lscpu | head -20 > "$RUN_OUT/cpu.txt"
 python3 -c "import torch;print(torch.__version__, torch.version.cuda, torch.cuda.get_device_name(0))" | tee "$RUN_OUT/torch.txt"
