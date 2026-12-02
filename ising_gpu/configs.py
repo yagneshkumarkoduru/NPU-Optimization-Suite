@@ -43,6 +43,15 @@ CONFIGS = {
     "sbts_cu_256_2e5": _ts("bsb", tabu_impl="cuda", ts_chains=256, ts_iters_per_round=200000, ts_chunk=20000),
     "sbts_cu_64_1e6": _ts("bsb", tabu_impl="cuda", ts_chains=64, ts_iters_per_round=1000000, ts_chunk=50000),
     "sbts_cu_256_1e6": _ts("bsb", tabu_impl="cuda", ts_chains=256, ts_iters_per_round=1000000, ts_chunk=50000),
+    # dSB-seeded variants (long dSB ramps, as in sb_dsb_long) with the fused CUDA tabu as polish
+    "sbts_cu_dsb4k_64_2e4": _ts("dsb", steps=4000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
+                                ts_chunk=20000),
+    "sbts_cu_dsb4k_64_2e5": _ts("dsb", steps=4000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=200000,
+                                ts_chunk=50000),
+    "sbts_cu_dsb4k_256_2e5": _ts("dsb", steps=4000, tabu_impl="cuda", ts_chains=256, ts_iters_per_round=200000,
+                                 ts_chunk=50000),
+    "sbts_cu_dsb1k_256_1e6": _ts("dsb", steps=1000, tabu_impl="cuda", ts_chains=256, ts_iters_per_round=1000000,
+                                 ts_chunk=50000),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)
