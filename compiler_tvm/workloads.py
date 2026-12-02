@@ -107,7 +107,21 @@ TASKS_V2 = [
     _gemm("bertL_ffn1_128x4096x1024", 128, 4096, 1024, "bert_large"),
     _gemm("bertL_ffn2_128x1024x4096", 128, 1024, 4096, "bert_large"),
 ]
-BY_NAME = {t.name: t for t in TASKS + TASKS_V2}
+# Third held-out set, defined 2026-12-02 before any v3 code was measured: ViT-B/16 encoder at
+# 224x224 (197 tokens, hidden 768, 12 heads; 197 is prime, so perfect tiles cannot split the
+# token axis) and ResNet-18 stride-2 convolutions including the 1x1 stride-2 downsample.
+TASKS_V3 = [
+    _gemm("vit_qkvo_197x768x768", 197, 768, 768, "vit_b16"),
+    _gemm("vit_ffn1_197x3072x768", 197, 3072, 768, "vit_b16"),
+    _gemm("vit_ffn2_197x768x3072", 197, 768, 3072, "vit_b16"),
+    _bmm("vit_qk_12x197x197x64", 12, 197, 197, 64, True, "vit_b16"),
+    _bmm("vit_pv_12x197x64x197", 12, 197, 64, 197, False, "vit_b16"),
+    _conv("r18_s2_3x3_56x64to128", 56, 56, 64, 128, 3, 2, 1, "resnet18"),
+    _conv("r18_s2_3x3_28x128to256", 28, 28, 128, 256, 3, 2, 1, "resnet18"),
+    _conv("r18_s2_3x3_14x256to512", 14, 14, 256, 512, 3, 2, 1, "resnet18"),
+    _conv("r18_ds_1x1s2_56x64to128", 56, 56, 64, 128, 1, 2, 0, "resnet18"),
+]
+BY_NAME = {t.name: t for t in TASKS + TASKS_V2 + TASKS_V3}
 
 
 def build_te(task: Task):
