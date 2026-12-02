@@ -1,0 +1,420 @@
+{
+ "label": "MEASURED",
+ "summary": {
+  "tasks": 13,
+  "held_out_tasks": 11,
+  "geomean_speedup_vs_ms_mean_all": 0.9360718932495955,
+  "geomean_speedup_vs_ms_mean_held_out": 0.9279089347983461,
+  "geomean_speedup_vs_ms_best_seed_held_out": 0.9136629190443267,
+  "geomean_speedup_vs_ms_64_held_out": 1.1387385960048595,
+  "geomean_tuning_time_ratio": 70.94878002890951,
+  "wins_vs_ms_mean_held_out": 2,
+  "wins_vs_ms_best_seed_held_out": 0,
+  "all_correct": true
+ },
+ "rows": [
+  {
+   "task": "bert_ffn1_128x3072x768",
+   "group": "bert",
+   "dev_task": false,
+   "gflop": 0.603979776,
+   "ours_ms": 0.3450009033902323,
+   "ours_gflops": 1750.6614332451045,
+   "ours_tune_s": 13.854623722,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.3376380985756572,
+    0.33600001003074853,
+    0.33424731115936424
+   ],
+   "ms_final_ms_mean": 0.33596180658859,
+   "ms_final_ms_best": 0.33424731115936424,
+   "ms_64_ms_mean": 0.5603355468683588,
+   "ms_1000_ms_mean": 0.342916934508542,
+   "ms_tune_s_mean": 952.5108907546668,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054507-npu-tvm\\tvm\\bert_ffn1_128x3072x768.json",
+   "speedup_vs_ms_mean": 0.9737997880213718,
+   "speedup_vs_ms_best_seed": 0.9688302490654506,
+   "speedup_vs_ms_64": 1.624156752524675,
+   "tuning_time_ratio": 68.75039769157773
+  },
+  {
+   "task": "bert_ffn2_128x768x3072",
+   "group": "bert",
+   "dev_task": false,
+   "gflop": 0.603979776,
+   "ours_ms": 0.3378597022720009,
+   "ours_gflops": 1787.6644415963929,
+   "ours_tune_s": 11.81124070099986,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.33697355337225515,
+    0.3352293172566372,
+    0.33435579213764494
+   ],
+   "ms_final_ms_mean": 0.3355195542555124,
+   "ms_final_ms_best": 0.33435579213764494,
+   "ms_64_ms_mean": 0.40438388110413853,
+   "ms_1000_ms_mean": 0.3375591780756231,
+   "ms_tune_s_mean": 920.6280518616667,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054507-npu-tvm\\tvm\\bert_ffn2_128x768x3072.json",
+   "speedup_vs_ms_mean": 0.9930736101383155,
+   "speedup_vs_ms_best_seed": 0.9896290971939143,
+   "speedup_vs_ms_64": 1.196898826302111,
+   "tuning_time_ratio": 77.94507581102233
+  },
+  {
+   "task": "gemm_1024",
+   "group": "gemm",
+   "dev_task": false,
+   "gflop": 2.147483648,
+   "ours_ms": 1.1985342499999998,
+   "ours_gflops": 1791.7582647304407,
+   "ours_tune_s": 10.742088637999586,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    1.5099814716981133,
+    1.200619,
+    1.1747663837209303
+   ],
+   "ms_final_ms_mean": 1.295122285139681,
+   "ms_final_ms_best": 1.1747663837209303,
+   "ms_64_ms_mean": 1.3308161720946914,
+   "ms_1000_ms_mean": 1.1884362679928153,
+   "ms_tune_s_mean": 903.9023599723332,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054507-npu-tvm\\tvm\\gemm_1024.json",
+   "speedup_vs_ms_mean": 1.0805884647348887,
+   "speedup_vs_ms_best_seed": 0.9801692222987625,
+   "speedup_vs_ms_64": 1.110369747126285,
+   "tuning_time_ratio": 84.14586682657087
+  },
+  {
+   "task": "bert_pv_12x128x64x128",
+   "group": "bert",
+   "dev_task": false,
+   "gflop": 0.025165824,
+   "ours_ms": 0.016954523657942287,
+   "ours_gflops": 1484.3132433397006,
+   "ours_tune_s": 12.84638108999934,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.016738794421978898,
+    0.016588437789032375,
+    0.016536243749296697
+   ],
+   "ms_final_ms_mean": 0.01662115865343599,
+   "ms_final_ms_best": 0.016536243749296697,
+   "ms_64_ms_mean": 0.018238601233862797,
+   "ms_1000_ms_mean": 0.017356709888033582,
+   "ms_tune_s_mean": 907.924889676,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054529-npu-tvm\\tvm\\bert_pv_12x128x64x128.json",
+   "speedup_vs_ms_mean": 0.9803376956361654,
+   "speedup_vs_ms_best_seed": 0.9753293034304948,
+   "speedup_vs_ms_64": 1.0757365763749422,
+   "tuning_time_ratio": 70.67553759422582
+  },
+  {
+   "task": "bert_qk_12x128x128x64",
+   "group": "bert",
+   "dev_task": false,
+   "gflop": 0.025165824,
+   "ours_ms": 0.02620716689704756,
+   "ours_gflops": 960.2649572485885,
+   "ours_tune_s": 15.702124727999944,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.017684591839381654,
+    0.01762432751026167,
+    0.01869768531135103
+   ],
+   "ms_final_ms_mean": 0.018002201553664783,
+   "ms_final_ms_best": 0.01762432751026167,
+   "ms_64_ms_mean": 0.029647792540227275,
+   "ms_1000_ms_mean": 0.018107226615880243,
+   "ms_tune_s_mean": 1085.6767193176668,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054529-npu-tvm\\tvm\\bert_qk_12x128x128x64.json",
+   "speedup_vs_ms_mean": 0.6869190257911041,
+   "speedup_vs_ms_best_seed": 0.6725002965599911,
+   "speedup_vs_ms_64": 1.1312856768034445,
+   "tuning_time_ratio": 69.14202619863883
+  },
+  {
+   "task": "bert_qkvo_128x768x768",
+   "group": "bert",
+   "dev_task": true,
+   "gflop": 0.150994944,
+   "ours_ms": 0.08511264793098736,
+   "ours_gflops": 1774.0599977859058,
+   "ours_tune_s": 12.694238592000005,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.084307416320598,
+    0.08430497773359898,
+    0.0918403090909091
+   ],
+   "ms_final_ms_mean": 0.08681756771503535,
+   "ms_final_ms_best": 0.08430497773359898,
+   "ms_64_ms_mean": 0.1099523307735665,
+   "ms_1000_ms_mean": 0.08484673025518541,
+   "ms_tune_s_mean": 870.304798356,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054529-npu-tvm\\tvm\\bert_qkvo_128x768x768.json",
+   "speedup_vs_ms_mean": 1.0200313328922677,
+   "speedup_vs_ms_best_seed": 0.9905105737276172,
+   "speedup_vs_ms_64": 1.291844789774607,
+   "tuning_time_ratio": 68.5590389725676
+  },
+  {
+   "task": "r50_1x1_14x1024to256",
+   "group": "resnet50",
+   "dev_task": false,
+   "gflop": 0.102760448,
+   "ours_ms": 0.05911616503035187,
+   "ours_gflops": 1738.2800110128921,
+   "ours_tune_s": 11.044931549999092,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.059435479236988296,
+    0.059825721334740165,
+    0.05896015063111194
+   ],
+   "ms_final_ms_mean": 0.05940711706761347,
+   "ms_final_ms_best": 0.05896015063111194,
+   "ms_64_ms_mean": 0.06951298114376193,
+   "ms_1000_ms_mean": 0.059027297991008705,
+   "ms_tune_s_mean": 894.0379860046669,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054529-npu-tvm\\tvm\\r50_1x1_14x1024to256.json",
+   "speedup_vs_ms_mean": 1.0049217001324802,
+   "speedup_vs_ms_best_seed": 0.9973608843002616,
+   "speedup_vs_ms_64": 1.1758709501550388,
+   "tuning_time_ratio": 80.94554338860891
+  },
+  {
+   "task": "r50_c2_3x3_56x64",
+   "group": "resnet50",
+   "dev_task": false,
+   "gflop": 0.231211008,
+   "ours_ms": 0.145133980745036,
+   "ours_gflops": 1593.0866556067233,
+   "ours_tune_s": 16.215738997000244,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.12864961812821576,
+    0.13011265054955146,
+    0.1284485395283472
+   ],
+   "ms_final_ms_mean": 0.12907026940203814,
+   "ms_final_ms_best": 0.1284485395283472,
+   "ms_64_ms_mean": 0.1446646127621525,
+   "ms_1000_ms_mean": 0.12931753546132088,
+   "ms_tune_s_mean": 993.3670991113331,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054551-npu-tvm\\tvm\\r50_c2_3x3_56x64.json",
+   "speedup_vs_ms_mean": 0.8893180545277142,
+   "speedup_vs_ms_best_seed": 0.8850342205799416,
+   "speedup_vs_ms_64": 0.9967659676908603,
+   "tuning_time_ratio": 61.259440553100696
+  },
+  {
+   "task": "r50_c3_3x3_28x128",
+   "group": "resnet50",
+   "dev_task": true,
+   "gflop": 0.231211008,
+   "ours_ms": 0.1412165229246839,
+   "ours_gflops": 1637.2801369944052,
+   "ours_tune_s": 16.46684041900062,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.1372781817798041,
+    0.12806338324873096,
+    0.135390414512958
+   ],
+   "ms_final_ms_mean": 0.133577326513831,
+   "ms_final_ms_best": 0.12806338324873096,
+   "ms_64_ms_mean": 0.15014322613854003,
+   "ms_1000_ms_mean": 0.13245634920933652,
+   "ms_tune_s_mean": 1015.223502350333,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054551-npu-tvm\\tvm\\r50_c3_3x3_28x128.json",
+   "speedup_vs_ms_mean": 0.9459043725717056,
+   "speedup_vs_ms_best_seed": 0.906858351958092,
+   "speedup_vs_ms_64": 1.0632128806812293,
+   "tuning_time_ratio": 61.65259858709115
+  },
+  {
+   "task": "r50_stem_7x7s2",
+   "group": "resnet50",
+   "dev_task": false,
+   "gflop": 0.236027904,
+   "ours_ms": 0.1496359912226353,
+   "ours_gflops": 1577.3471480455987,
+   "ours_tune_s": 15.513614625000002,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.13102563619169397,
+    0.1317862122093023,
+    0.13165811913060899
+   ],
+   "ms_final_ms_mean": 0.13148998917720175,
+   "ms_final_ms_best": 0.13102563619169397,
+   "ms_64_ms_mean": 0.16307606289129079,
+   "ms_1000_ms_mean": 0.13606149197836356,
+   "ms_tune_s_mean": 1039.146530003,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054551-npu-tvm\\tvm\\r50_stem_7x7s2.json",
+   "speedup_vs_ms_mean": 0.8787323698184678,
+   "speedup_vs_ms_best_seed": 0.8756291525930283,
+   "speedup_vs_ms_64": 1.0898184424672186,
+   "tuning_time_ratio": 66.9828763393689
+  },
+  {
+   "task": "r50_1x1_56x64to256",
+   "group": "resnet50",
+   "dev_task": false,
+   "gflop": 0.102760448,
+   "ours_ms": 0.060245943336406774,
+   "ours_gflops": 1705.6824461391013,
+   "ours_tune_s": 13.333310430999518,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.057959315681624324,
+    0.058374854742345626,
+    0.05804489351157344
+   ],
+   "ms_final_ms_mean": 0.05812635464518113,
+   "ms_final_ms_best": 0.057959315681624324,
+   "ms_64_ms_mean": 0.06761184103814431,
+   "ms_1000_ms_mean": 0.05838181812670051,
+   "ms_tune_s_mean": 859.9245556689999,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054614-npu-tvm\\tvm\\r50_1x1_56x64to256.json",
+   "speedup_vs_ms_mean": 0.9648177358699475,
+   "speedup_vs_ms_best_seed": 0.9620451182577693,
+   "speedup_vs_ms_64": 1.1222637955987704,
+   "tuning_time_ratio": 64.49445245568594
+  },
+  {
+   "task": "r50_c4_3x3_14x256",
+   "group": "resnet50",
+   "dev_task": false,
+   "gflop": 0.231211008,
+   "ours_ms": 0.14271678593251766,
+   "ours_gflops": 1620.0687710927432,
+   "ours_tune_s": 15.828685609000004,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.12882942977680475,
+    0.13204380642283978,
+    0.12923624998057598
+   ],
+   "ms_final_ms_mean": 0.13003649539340684,
+   "ms_final_ms_best": 0.12882942977680475,
+   "ms_64_ms_mean": 0.14681502737342447,
+   "ms_1000_ms_mean": 0.1300582952528548,
+   "ms_tune_s_mean": 993.6809812509999,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054614-npu-tvm\\tvm\\r50_c4_3x3_14x256.json",
+   "speedup_vs_ms_mean": 0.9111506718970914,
+   "speedup_vs_ms_best_seed": 0.9026929028356944,
+   "speedup_vs_ms_64": 1.0287159034175883,
+   "tuning_time_ratio": 62.77722647330898
+  },
+  {
+   "task": "r50_c5_3x3_7x512",
+   "group": "resnet50",
+   "dev_task": false,
+   "gflop": 0.231211008,
+   "ours_ms": 0.1438011608036605,
+   "ours_gflops": 1607.852166893735,
+   "ours_tune_s": 11.657868385999791,
+   "ours_trials": 32,
+   "ms_final_ms_per_seed": [
+    0.13179241000811323,
+    0.12939255096402305,
+    0.1287286901847929
+   ],
+   "ms_final_ms_mean": 0.12997121705230974,
+   "ms_final_ms_best": 0.1287286901847929,
+   "ms_64_ms_mean": 0.15498804123098783,
+   "ms_1000_ms_mean": 0.13159068890931638,
+   "ms_tune_s_mean": 1074.2985791623335,
+   "ms_trials": [
+    2000,
+    2000,
+    2000
+   ],
+   "all_outputs_correct": true,
+   "source": "results\\aws\\20261202-054614-npu-tvm\\tvm\\r50_c5_3x3_7x512.json",
+   "speedup_vs_ms_mean": 0.9038259241159149,
+   "speedup_vs_ms_best_seed": 0.8951853341472893,
+   "speedup_vs_ms_64": 1.077794089872483,
+   "tuning_time_ratio": 92.15223088746515
+  }
+ ]
+}

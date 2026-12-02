@@ -54,6 +54,12 @@ def main():
             row["speedup_vs_ms_best_seed"] = row["ms_final_ms_best"] / row["ours_ms"] if ms_final else None
             row["speedup_vs_ms_64"] = row["ms_64_ms_mean"] / row["ours_ms"] if ms_64 else None
             row["tuning_time_ratio"] = row["ms_tune_s_mean"] / row["ours_tune_s"]
+            if "ours_v2" in ev:
+                row["ours_v2_ms"] = ev["ours_v2"]["median_s"] * 1e3
+                row["ours_v2_tune_s"] = r["ours_versions"]["v2"]["tune_s"]
+                row["v2_speedup_vs_ms_mean"] = row["ms_final_ms_mean"] / row["ours_v2_ms"]
+                row["v2_speedup_vs_ms_best_seed"] = row["ms_final_ms_best"] / row["ours_v2_ms"]
+                row["v2_speedup_vs_ms_64"] = row["ms_64_ms_mean"] / row["ours_v2_ms"]
             rows.append(row)
     held = [r for r in rows if not r["dev_task"]]
     summ = {
@@ -68,6 +74,14 @@ def main():
                                              and r["speedup_vs_ms_best_seed"] > 1.0),
         "all_correct": all(r["all_outputs_correct"] for r in rows),
     }
+    v2 = [r for r in held if "ours_v2_ms" in r]
+    if v2:
+        summ.update({
+            "v2_geomean_speedup_vs_ms_mean_held_out": gmean([r["v2_speedup_vs_ms_mean"] for r in v2]),
+            "v2_geomean_speedup_vs_ms_best_seed_held_out": gmean([r["v2_speedup_vs_ms_best_seed"] for r in v2]),
+            "v2_geomean_speedup_vs_ms_64_held_out": gmean([r["v2_speedup_vs_ms_64"] for r in v2]),
+            "v2_wins_vs_ms_mean_held_out": sum(r["v2_speedup_vs_ms_mean"] > 1.0 for r in v2),
+            "v2_geomean_tuning_time_ratio": gmean([r["ms_tune_s_mean"] / r["ours_v2_tune_s"] for r in v2])})
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "summary.json").write_text(json.dumps({"label": "MEASURED", "summary": summ, "rows": rows}, indent=1))
