@@ -1,0 +1,9 @@
+{
+ "tag": "main",
+ "command": "python baselines/mqlib_gset/run_mqlib.py --heuristics BURER2002 HH --seeds 0-9 --workers 4 --tag main",
+ "mqlib_commit": "585496274af5abb0849d0d47e135496b4688680b",
+ "build": "WSL Ubuntu 24.04, g++ 13.3.0, Makefile -O2",
+ "workers": 4,
+ "date_utc": "2026-12-01T04:24:50.376720+00:00",
+ "label": "MEASURED (published baseline code, wall clock on local CPU, single-threaded runs)"
+}

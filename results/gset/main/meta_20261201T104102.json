@@ -1,0 +1,47 @@
+{
+ "tag": "main",
+ "config_name": "sb_final",
+ "config": {
+  "mode": "sb",
+  "sb": {
+   "variant": "dsb",
+   "steps": 4000,
+   "dt": 1.25,
+   "dt_safety": 0.9,
+   "a0": 1.0,
+   "c0_scale": 0.5,
+   "gamma": 0.0,
+   "T0": 0.0,
+   "sample_every": 10,
+   "sample_frac": 0.3,
+   "adaptive": false,
+   "a_start": 0.0
+  },
+  "sb_replicas": 0,
+  "ts_chains": 64,
+  "ts_iters_per_round": 20000,
+  "ts_chunk": 1000,
+  "tenure_min_frac": 0.01,
+  "tenure_span_frac": 0.05,
+  "warm_prob": 0.5,
+  "warm_noise": 0.3,
+  "warm_a_start": 0.5,
+  "elite_size": 16,
+  "block": 64
+ },
+ "command": "python benchmarks/gset_benchmark.py --config sb_final --seeds 0-9 --ids all --tag main",
+ "budget_rule": "10 s for n<=3000, 30 s for n>=5000",
+ "dataset": "G-set, Stanford copy (web.stanford.edu/~yyye/yyye/Gset/), 71 instances",
+ "environment": {
+  "git_commit": "ab0ca1f155ee0fb56674c373d4854db3271a2b9e",
+  "python": "3.12.10",
+  "torch": "2.11.0+cu128",
+  "cuda": "12.8",
+  "gpu": "NVIDIA GeForce RTX 4060 Laptop GPU",
+  "cpu": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "numpy": "2.5.5"
+ },
+ "date_utc": "2026-12-01T05:11:02.201406+00:00",
+ "label": "MEASURED (real public benchmark, wall clock on local GPU)"
+}
