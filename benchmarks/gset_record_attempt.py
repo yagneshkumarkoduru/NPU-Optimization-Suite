@@ -32,12 +32,13 @@ def main():
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--config", default="sbts_final")
     ap.add_argument("--gset-dir", default=os.environ.get("GSET_DIR"))
+    ap.add_argument("--out-root", default=os.environ.get("GSET_OUT_ROOT"))
     args = ap.parse_args()
     g = read_gset(pathlib.Path(args.gset_dir) / f"G{args.id}")
     cfg = configs.get(args.config)
     res = solve(g, args.hours * 3600.0, args.seed, cfg, target=BKS[args.id])
     cut = cut_value_np(g, res["state"])
-    outdir = _ROOT / "results" / "gset" / "record_attempts"
+    outdir = (pathlib.Path(args.out_root) if args.out_root else _ROOT / "results" / "gset") / "record_attempts"
     outdir.mkdir(parents=True, exist_ok=True)
     stem = f"G{args.id}_seed{args.seed}_{args.hours:g}h"
     (outdir / f"{stem}_partition.txt").write_text("".join("1" if v > 0 else "0" for v in res["state"]) + "\n")
