@@ -1,0 +1,9 @@
+{
+ "tag": "mqlib_300s",
+ "command": "python baselines/mqlib_gset/run_mqlib.py --heuristics BURER2002 --ids large --seeds 0-15 --workers 16 --tag mqlib_300s --budget 300",
+ "mqlib_commit": "585496274af5abb0849d0d47e135496b4688680b",
+ "build": "WSL Ubuntu 24.04, g++ 13.3.0, Makefile -O2",
+ "workers": 16,
+ "date_utc": "2026-12-02T06:06:27.950769+00:00",
+ "label": "MEASURED (published baseline code, wall clock on AWS CPU, single-threaded runs, one per core)"
+}
