@@ -1,0 +1,274 @@
+"""Head-to-head on one CPU: in-house analytic scheduler vs TVM MetaSchedule (tuned).
+
+For every task:
+  1. ours: analytic model ranks the template space, the top-k candidates are compiled
+     and measured (same evaluator settings as the MetaSchedule local runner:
+     number=3, repeat=1, min_repeat_ms=100), then a model-ranked refinement round
+     around the two best measured candidates. Tuning time = model + compile + measure.
+  2. MetaSchedule (tune_tir, default post-order-apply space, evolutionary search, XGB
+     cost model, 64 candidates per round) for --ms-trials trials per seed. A measure
+     callback logs every trial (wall time, run_secs) and snapshots the best module at
+     trial checkpoints and at ours' tuning time (equal tuning time).
+  3. Final evaluation: every selected module is rebuilt, checked against NumPy, and
+     timed in interleaved rounds (median of rounds of time_evaluator medians).
+
+  python compiler_tvm/run_task.py --tasks bert_qkvo_128x768x768 --ms-trials 2000 --ms-seeds 0,1,2 --out OUT
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import pathlib
+import platform
+import statistics
+import subprocess
+import sys
+import time
+from datetime import datetime, timezone
+
+_ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(_ROOT))
+
+import numpy as np  # noqa: E402
+import tvm  # noqa: E402
+from tvm.ir.utils import derived_object  # noqa: E402
+from tvm.s_tir import meta_schedule as ms  # noqa: E402
+from tvm.s_tir.meta_schedule.measure_callback import PyMeasureCallback  # noqa: E402
+
+from compiler_tvm.analytic import MACHINES, Model, apply_schedule  # noqa: E402
+from compiler_tvm.workloads import BY_NAME, TASKS, build_te, reference  # noqa: E402
+
+CHECKPOINTS = (32, 64, 128, 256, 512, 1000, 2000)
+
+
+def cpu_mcpu():
+    info = pathlib.Path("/proc/cpuinfo").read_text() if pathlib.Path("/proc/cpuinfo").exists() else ""
+    if "AuthenticAMD" in info and "avx512f" in info:
+        return "znver4", "zen4"
+    if "GenuineIntel" in info and "amx_tile" in info:
+        return "sapphirerapids", "spr"
+    return os.environ.get("TVM_MCPU", "znver4"), "zen4"
+
+
+def make_args(shapes, seed=0):
+    rng = np.random.default_rng(seed)
+    arrs = [rng.standard_normal(s).astype("float32") for s in shapes[:-1]]
+    return arrs
+
+
+def to_dev(arrs, out_shape, dev):
+    return [tvm.runtime.tensor(a, dev) for a in arrs] + [tvm.runtime.tensor(np.zeros(out_shape, "float32"), dev)]
+
+
+def time_mod(lib, targs, number=3, repeat=1, min_repeat_ms=100):
+    f = lib.mod.time_evaluator("main", tvm.cpu(), number=number, repeat=repeat, min_repeat_ms=min_repeat_ms)
+    lib(*targs)  # warm-up
+    return [float(x) for x in f(*targs).results]
+
+
+@derived_object
+class TrialLog(PyMeasureCallback):
+    def __init__(self, t0, eq_time, path):
+        self.t0, self.eq_time, self.path = t0, eq_time, path
+        self.n = 0
+        self.best = float("inf")
+        self.best_mod = None
+        self.snap = {}
+        self.eq_snap = None
+        self.first_batch_t = None
+        self.f = open(path, "w")
+
+    def apply(self, task_scheduler, task_id, measure_candidates, builder_results, runner_results):
+        try:
+            self._apply(measure_candidates, builder_results, runner_results)
+        except Exception as e:  # never abort tuning because of logging
+            self.f.write(json.dumps({"callback_error": repr(e)[:300]}) + "\n")
+
+    def _apply(self, measure_candidates, builder_results, runner_results):
+        now = time.perf_counter() - self.t0
+        if self.first_batch_t is None:
+            self.first_batch_t = now
+        if self.eq_snap is None and now > self.eq_time:
+            # best among trials that finished before ours' tuning time (None if no batch finished in time)
+            self.eq_snap = (self.n, self.best, self.best_mod)
+        for cand, br, rr in zip(measure_candidates, builder_results, runner_results):
+            self.n += 1
+            secs = None
+            if rr.error_msg is None and rr.run_secs is not None:
+                secs = statistics.mean(float(getattr(x, "value", x)) for x in rr.run_secs)
+            if secs is not None and secs < self.best:
+                self.best = secs
+                self.best_mod = cand.sch.mod
+            self.f.write(json.dumps({"trial": self.n, "t": round(now, 3), "run_s": secs,
+                                     "err": None if rr.error_msg is None else str(rr.error_msg)[:200]}) + "\n")
+            if self.n in CHECKPOINTS:
+                self.snap[self.n] = (self.best, self.best_mod)
+        self.f.flush()
+
+
+def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs):
+    t0 = time.perf_counter()
+    model = Model(task.spec, machine)
+    ranked, stats = model.search(k=k, seed=seed)
+    trials = []
+    best = (float("inf"), None, None)
+    tried = set()
+
+    def measure(cfg, pred, stage):
+        nonlocal best
+        key = tuple(sorted(cfg.items()))
+        if key in tried:
+            return
+        tried.add(key)
+        try:
+            sch = apply_schedule(f, task.spec, cfg, out, pad, lanes=machine.lanes)
+            lib = tvm.compile(sch.mod, target=target)
+            secs = statistics.mean(time_mod(lib, targs))
+            err = None
+        except Exception as e:  # invalid candidate: recorded, not fatal
+            secs, err, lib = None, repr(e)[:200], None
+        trials.append({"stage": stage, "cfg": {a: list(v) for a, v in cfg.items()}, "pred_s": pred, "run_s": secs,
+                       "t": round(time.perf_counter() - t0, 3), "err": err})
+        if secs is not None and secs < best[0]:
+            best = (secs, cfg, lib)
+
+    for pred, cfg in ranked:
+        measure(cfg, pred, "model_topk")
+    if refine:
+        measured = sorted((t for t in trials if t["run_s"] is not None), key=lambda t: t["run_s"])[:2]
+        pool = {}
+        for t in measured:
+            base = {a: tuple(v) for a, v in t["cfg"].items()}
+            for nb in model.neighbors(base):
+                if model.regs_ok(nb):
+                    pool[tuple(sorted(nb.items()))] = nb
+        cands = sorted(((model.predict(nb), nb) for nb in pool.values()), key=lambda x: x[0])
+        n = 0
+        for pred, nb in cands:
+            if tuple(sorted(nb.items())) in tried:
+                continue
+            measure(nb, pred, "refine")
+            n += 1
+            if n >= refine:
+                break
+    tune_s = time.perf_counter() - t0
+    return {"tune_s": tune_s, "model_stats": stats, "trials": trials, "best_run_s": best[0],
+            "best_cfg": {a: list(v) for a, v in best[1].items()}}, best[2], best[1]
+
+
+def run_ms(f, target, trials, seed, eq_time, workdir):
+    workdir.mkdir(parents=True, exist_ok=True)
+    t0 = time.perf_counter()
+    log = TrialLog(t0, eq_time, str(workdir / "trials.jsonl"))
+    callbacks = list(ms.MeasureCallback.create("default")) + [log]
+    db = ms.tir_integration.tune_tir(f, target, str(workdir), max_trials_global=trials, num_trials_per_iter=64,
+                                     seed=seed, measure_callbacks=callbacks)
+    tune_s = time.perf_counter() - t0
+    log.f.close()
+    sch = ms.tir_integration.compile_tir(db, f, target)
+    snaps = {f"trials_{n}": {"runner_s": b, "mod": m} for n, (b, m) in log.snap.items()}
+    if log.eq_snap is not None and log.eq_snap[2] is not None:
+        snaps["equal_time"] = {"runner_s": log.eq_snap[1], "mod": log.eq_snap[2], "trials": log.eq_snap[0]}
+    else:  # no batch had finished at ours' tuning time: take the first batch and say so
+        snaps["equal_time"] = {"runner_s": log.snap.get(64, (None, None))[0], "mod": log.snap.get(64, (None, None))[1],
+                               "trials": 64, "note": f"first batch finished at {log.first_batch_t:.1f}s > ours {eq_time:.1f}s"}
+    snaps["final"] = {"runner_s": log.best, "mod": sch.mod}
+    return {"tune_s": tune_s, "trials_run": log.n, "first_batch_s": log.first_batch_t,
+            "best_runner_s": log.best}, snaps
+
+
+def final_eval(mods, target, shapes, task, rounds):
+    dev = tvm.cpu()
+    arrs = make_args(shapes, seed=123)
+    ref = reference(task, arrs)
+    libs, res = {}, {}
+    for name, mod in mods.items():
+        lib = tvm.compile(mod, target=target)
+        targs = to_dev(arrs, shapes[-1], dev)
+        lib(*targs)
+        err = float(np.max(np.abs(targs[-1].numpy() - ref)) / (np.max(np.abs(ref)) + 1e-12))
+        libs[name] = (lib, targs)
+        res[name] = {"rel_err": err, "correct": err < 1e-4, "rounds": []}
+    for _ in range(rounds):
+        for name, (lib, targs) in libs.items():
+            f = lib.mod.time_evaluator("main", dev, number=1, repeat=5, min_repeat_ms=50)
+            res[name]["rounds"].append(statistics.median(float(x) for x in f(*targs).results))
+    for name in res:
+        r = res[name]["rounds"]
+        res[name]["median_s"] = statistics.median(r)
+        res[name]["gflops"] = task.flops / res[name]["median_s"] / 1e9
+    return res
+
+
+def env_info(mcpu):
+    try:
+        commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_ROOT, text=True).strip()
+    except Exception:
+        commit = os.environ.get("CODE_COMMIT", "unknown")
+    cpu = ""
+    if pathlib.Path("/proc/cpuinfo").exists():
+        for ln in pathlib.Path("/proc/cpuinfo").read_text().splitlines():
+            if ln.startswith("model name"):
+                cpu = ln.split(":", 1)[1].strip()
+                break
+    return {"git_commit": commit, "python": platform.python_version(), "tvm": tvm.__version__, "numpy": np.__version__,
+            "cpu": cpu, "nproc": os.cpu_count(), "mcpu": mcpu, "TVM_NUM_THREADS": os.environ.get("TVM_NUM_THREADS"),
+            "instance_type": os.environ.get("INSTANCE_TYPE"), "platform": platform.platform()}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--tasks", default="all")
+    ap.add_argument("--ms-trials", type=int, default=2000)
+    ap.add_argument("--ms-seeds", default="0,1,2")
+    ap.add_argument("--ours-k", type=int, default=24)
+    ap.add_argument("--ours-refine", type=int, default=8)
+    ap.add_argument("--rounds", type=int, default=10)
+    ap.add_argument("--out", required=True)
+    args = ap.parse_args()
+    names = [t.name for t in TASKS] if args.tasks == "all" else args.tasks.split(",")
+    seeds = [int(s) for s in args.ms_seeds.split(",") if s != ""]
+    mcpu, mname = cpu_mcpu()
+    machine = MACHINES[mname]
+    ncores = int(os.environ.get("TVM_NUM_THREADS", os.cpu_count()))
+    machine.cores = ncores
+    target = tvm.target.Target({"kind": "llvm", "mcpu": mcpu, "num-cores": ncores})
+    out = pathlib.Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        task = BY_NAME[name]
+        path = out / f"{name}.json"
+        if path.exists():
+            continue
+        f, shapes, oname, pad = build_te(task)
+        dev = tvm.cpu()
+        targs = to_dev(make_args(shapes), shapes[-1], dev)
+        ours, ours_lib_unused, ours_cfg = run_ours(task, f, shapes, oname, pad, target, machine, args.ours_k,
+                                                    args.ours_refine, 0, targs)
+        print(f"[{name}] ours tune {ours['tune_s']:.1f}s best {ours['best_run_s'] * 1e3:.4f} ms", flush=True)
+        mods = {"ours": apply_schedule(f, task.spec, ours_cfg, oname, pad, lanes=machine.lanes).mod}
+        ms_info = {}
+        for sd in seeds:
+            info, snaps = run_ms(f, target, args.ms_trials, sd, ours["tune_s"], out / "ms" / name / f"seed{sd}")
+            info["snapshots"] = {k: {kk: vv for kk, vv in v.items() if kk != "mod"} for k, v in snaps.items()}
+            ms_info[f"seed{sd}"] = info
+            for k, v in snaps.items():
+                if v.get("mod") is not None:
+                    mods[f"ms_seed{sd}_{k}"] = v["mod"]
+            print(f"[{name}] MS seed {sd}: {info['trials_run']} trials in {info['tune_s']:.0f}s, "
+                  f"runner best {info['best_runner_s'] * 1e3:.4f} ms", flush=True)
+        ev = final_eval(mods, target, shapes, task, args.rounds)
+        rec = {"task": name, "group": task.group, "shape": task.shape, "flops": task.flops,
+               "machine_model": machine.to_dict(), "ours": ours, "metaschedule": ms_info, "final_eval": ev,
+               "settings": vars(args), "environment": env_info(mcpu),
+               "date_utc": datetime.now(timezone.utc).isoformat(),
+               "label": "MEASURED (wall clock on AWS CPU; same PrimFunc, same TVM code generator)"}
+        path.write_text(json.dumps(rec, indent=1))
+        o = ev["ours"]["median_s"]
+        line = " ".join(f"{k}={v['median_s'] * 1e3:.4f}" for k, v in ev.items())
+        print(f"[{name}] final (ms): {line}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
