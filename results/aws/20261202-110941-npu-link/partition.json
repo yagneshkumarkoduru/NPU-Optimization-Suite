@@ -1,0 +1,534 @@
+{
+ "description": "Ising engine on a compiler mapping subproblem: two-chiplet operator partitioning.",
+ "label": "MODEL (traffic) / MEASURED (solve time)",
+ "tolerance": 0.05,
+ "date_utc": "2026-12-02T11:11:35.884491+00:00",
+ "environment": {
+  "python": "3.12.3",
+  "device": "cpu"
+ },
+ "graphs": [
+  {
+   "graph": "bert_base",
+   "nodes": 145,
+   "edges": 192,
+   "sb": [
+    {
+     "seed": 0,
+     "traffic_mb": 0.786432,
+     "lam": 1,
+     "seconds": 19.027043807,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 0.0,
+       "imbalance": 1.0
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 0.786432,
+       "imbalance": 6.578226071702664e-05
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 7.077888,
+       "imbalance": 0.315066330446223
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 7.077888,
+       "imbalance": 0.12378905821730074
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 43.25376,
+       "imbalance": 0.586440083324197
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 43.25376,
+       "imbalance": 0.6451880276285495
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 43.25376,
+       "imbalance": 0.586440083324197
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 0.786432,
+       "imbalance": 6.578226071702664e-05
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 33.816576,
+       "imbalance": 0.5559171143514966
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "traffic_mb": 0.786432,
+     "lam": 1,
+     "seconds": 18.771307151000002,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 0.0,
+       "imbalance": 1.0
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 0.786432,
+       "imbalance": 6.578226071702664e-05
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 0.786432,
+       "imbalance": 6.578226071702664e-05
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 7.077888,
+       "imbalance": 0.03611446113364763
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 44.040192,
+       "imbalance": 0.5863085188027628
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 49.545216,
+       "imbalance": 0.6243218945291087
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 1.572864,
+       "imbalance": 0.01340642473413003
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 0.786432,
+       "imbalance": 0.05847165880934108
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 38.535168,
+       "imbalance": 0.5804758250191865
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "traffic_mb": 0.786432,
+     "lam": 1,
+     "seconds": 18.76730112,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 0.0,
+       "imbalance": 1.0
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 0.786432,
+       "imbalance": 6.578226071702664e-05
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 0.786432,
+       "imbalance": 6.578226071702664e-05
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 1.572864,
+       "imbalance": 0.04506084859116325
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 47.972352,
+       "imbalance": 0.6923144392062274
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 48.758784,
+       "imbalance": 0.6338296239447428
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 44.826624,
+       "imbalance": 0.572766144063151
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 0.786432,
+       "imbalance": 6.578226071702664e-05
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 38.535168,
+       "imbalance": 0.5348053941453788
+      }
+     ]
+    }
+   ],
+   "contiguous_traffic_mb": 0.786432,
+   "kl_traffic_mb": 4.718592,
+   "exact": {
+    "traffic_mb": 0.786432,
+    "imbalance": 0.044999451814494024,
+    "seconds": 0.02409162800000786,
+    "status": "OPTIMAL"
+   }
+  },
+  {
+   "graph": "vit_b16",
+   "nodes": 145,
+   "edges": 192,
+   "sb": [
+    {
+     "seed": 0,
+     "traffic_mb": null,
+     "lam": null,
+     "seconds": 18.665332124999992,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 0.0,
+       "imbalance": 1.0
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.060050474999236984
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.2267855652521981
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 4.841472,
+       "imbalance": 0.09361453986803792
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 67.780608,
+       "imbalance": 0.5152660673660817
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 71.411712,
+       "imbalance": 0.4081728012463176
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 68.990976,
+       "imbalance": 0.562105748472556
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.0601196188338082
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 37.710528,
+       "imbalance": 0.5987760190815375
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "traffic_mb": null,
+     "lam": null,
+     "seconds": 18.847943329000003,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 0.0,
+       "imbalance": 1.0
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.0601196188338082
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.060050474999236984
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.28655703407521604
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 67.780608,
+       "imbalance": 0.5152660673660817
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 68.990976,
+       "imbalance": 0.45508162618736303
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 70.201344,
+       "imbalance": 0.5018521634592661
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 15.829344,
+       "imbalance": 0.07938333422914212
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 85.661904,
+       "imbalance": 0.5022181396149067
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "traffic_mb": 1.210368,
+     "lam": 2,
+     "seconds": 19.23828500900001,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 0.0,
+       "imbalance": 1.0
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.38010675159834345
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 1.210368,
+       "imbalance": 0.0467748587615637
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 2.420736,
+       "imbalance": 0.2134408051799536
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 61.728768,
+       "imbalance": 0.7242250826282328
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 67.780608,
+       "imbalance": 0.5152660673660817
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 67.780608,
+       "imbalance": 0.5286108274383262
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 1.210368,
+       "imbalance": 6.48223449105141e-05
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 71.042928,
+       "imbalance": 0.5537705402429272
+      }
+     ]
+    }
+   ],
+   "contiguous_traffic_mb": 1.210368,
+   "kl_traffic_mb": 4.841472,
+   "exact": {
+    "traffic_mb": 1.210368,
+    "imbalance": 0.0467748587615637,
+    "seconds": 0.01616910999999277,
+    "status": "OPTIMAL"
+   }
+  },
+  {
+   "graph": "resnet50",
+   "nodes": 71,
+   "edges": 86,
+   "sb": [
+    {
+     "seed": 0,
+     "traffic_mb": 1.00352,
+     "lam": 0.5,
+     "seconds": 18.197567108000015,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 2.5088,
+       "imbalance": 0.004709875426609633
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 1.613824,
+       "imbalance": 0.010937669270921291
+      }
+     ]
+    },
+    {
+     "seed": 1,
+     "traffic_mb": 1.00352,
+     "lam": 0.5,
+     "seconds": 18.154397767000006,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 2.408448,
+       "imbalance": 0.024590178289738526
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 1.613824,
+       "imbalance": 0.010937669270921291
+      }
+     ]
+    },
+    {
+     "seed": 2,
+     "traffic_mb": 1.00352,
+     "lam": 0.5,
+     "seconds": 18.162229085000007,
+     "sweep": [
+      {
+       "lam": 0.5,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 1,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 2,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 4,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 8,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 16,
+       "traffic_mb": 2.5088,
+       "imbalance": 0.004709875426609633
+      },
+      {
+       "lam": 32,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 64,
+       "traffic_mb": 1.00352,
+       "imbalance": 0.044553044706162566
+      },
+      {
+       "lam": 128,
+       "traffic_mb": 1.613824,
+       "imbalance": 0.010937669270921291
+      }
+     ]
+    }
+   ],
+   "contiguous_traffic_mb": 1.806336,
+   "kl_traffic_mb": 2.818048,
+   "exact": {
+    "traffic_mb": 1.00352,
+    "imbalance": 0.044553044706162566,
+    "seconds": 0.008046882000002142,
+    "status": "OPTIMAL"
+   }
+  }
+ ]
+}
