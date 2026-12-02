@@ -271,3 +271,73 @@ Honest reading:
 - [x] Rerun APR sweep in memory_hierarchy + polyhedral configs; explain 4943.55 regression (done 2026-09-21: penalty-accounting asymmetry, fixed; both configs score Quantum + APR at 4168.69, tied with Lookahead)
 - [ ] Run TVM head-to-head on matching real workload shapes (TVM harness in `baselines/`)
 - [ ] Install ortools in the venv if exact-solver runs from the external CCE-QOS repository are needed for evidence
+
+## AWS wave 2 (2026-12-02): G-set G55-G81 and tuned TVM MetaSchedule
+
+All runs on AWS us-east-1 through the cloud-runner launcher; every run's console log, entry
+script and outputs are in `results/aws/<run-id>/`. The code commit of each run is in the
+launcher ledger (the shipped archive has no .git, so result JSONs say "unknown").
+
+### G-set G55-G81, equal wall clock (MEASURED, real public benchmark)
+
+Protocol: solver settings chosen only on 8 synthetic graphs shaped like G55-G81
+(`ising_gpu/synth.py:validation_set_large`, 4 rounds, 17 configurations, 2 seeds x 30 s,
+`results/aws/2026120{2-054124,2-054711,2-055535,2-063809}-npu-gset/validation_large.runs.jsonl`).
+Frozen as `sbts_final2` = discrete SB (32k-step ramps, auto replica count) + fused CUDA
+tabu polish (`ising_gpu/tabu_cuda.py`, one warp per chain, bucket maxima, 64 chains,
+2e4 moves per round) + elite warm restarts. G-set touched once afterwards. Ours: one
+g4dn.xlarge (T4). MQLib (published code, commit 5854962, unmodified): one single-threaded
+run per core on a c7a.4xlarge, 16 seeds; "best of 16" is the equal-dollar view.
+The CUDA tabu self-test (`benchmarks/check_tabu_cuda.py`) passes exact cut, gain and best-state
+checks and runs 1.4e5-2.2e5 moves/s per chain (35-65x the PyTorch tabu).
+
+| Budget | Ours mean gap to BKS | MQLib BURER2002 mean gap | Ours mean > BURER2002 best of 16 | Ours vs HH |
+|---|---|---|---|---|
+| 30 s (ours 10 seeds) | **0.47%** | 1.66% | 16 / 17 instances | 16 / 17 (HH gap 1.95%) |
+| 300 s (ours 3 seeds) | **0.38%** | 1.47% | 16 / 17 | not run |
+| 30 s, ablation: plain dSB (`sb_final`) | 0.66% | 1.66% | 16 / 17 | 16 / 17 |
+
+Negative: G70 (sparse random, m ~ n) is lost at both budgets (30 s: 9468.8 vs BURER2002
+9517.4 mean; 300 s: 9482.0 vs 9525.3). No run reached a best-known value on G55-G81 (best
+gaps: G55 10296 vs 10299 at 300 s, G56 4015 vs 4017). No new record. Published GPU solvers
+(single runs, other hardware, reference only): GPU-SOIM (arXiv 2505.22631, A100) G55 10049,
+G60 13828, G64 8313, G81 13254 in 2-23 s, all below our 30 s mean; MiP-CRIM (arXiv
+2606.30333, L40S) G55 10173 / G70 9531 and D-Wave G55 10259 / G70 9514: ours better on G55,
+worse on G70. Wall-clock note: the first run on each instance includes the one-time CUDA
+extension build (wall 88 s at a 30 s budget for G55 seed 0 and seed 5); their best cuts were
+reached at 18.8 s, inside the budget. Tables: `results/gset_aws/final2_30s/`,
+`results/gset_aws/final2_300s/`, `results/gset_aws/ablation_dsb_30s/`.
+
+### Tuned TVM MetaSchedule vs the in-house analytic scheduler (MEASURED)
+
+Same PrimFunc, same TVM 0.27.0.post1 code generator, c7a.4xlarge (EPYC 9R14, 16 threads),
+fp32. MetaSchedule: `tune_tir`, default space, evolutionary search with the XGB cost model,
+**2000 trials per task x 3 seeds** (about 15-18 min per seed). Ours (`compiler_tvm/analytic.py`):
+analytic register/cache/parallel model ranks the template space, 32 candidates compiled and
+measured (about 12-18 s per task). Final latency: interleaved re-measurement (10 rounds) of
+every module in one process, all outputs checked against NumPy (all correct).
+
+| Set | Tasks | Ours / MS-2000 latency ratio (geomean, >1 = ours faster) | vs MS at 64 trials | Tuning time ratio |
+|---|---|---|---|---|
+| Set 1, v1 (BERT-base, ResNet-50, GEMM 1024) | 11 held out + 2 dev | **0.928** (wins 2/11) | 1.139 | 71x less |
+| Set 2, v1 (ResNet-50 stride 2 and 1x1, BERT-large) | 9 held out | 0.930 (wins 2/9) | 1.163 | 79x less |
+| Set 2, v2 (pad fused into tile, unroll measured) | 9 held out | **0.978** (wins 2/9) | 1.223 | 78x less |
+
+Honest reading: properly tuned MetaSchedule is still 2-7% faster (geomean); the analytic
+scheduler reaches 93-98% of it with 70-80x less tuning time and beats MetaSchedule at an equal
+small budget. Worst case: attention scores QK^T with K stored [head, token, d] (0.687x),
+where the template cannot vectorize the contiguous axis. v2 was designed after seeing set-1
+results (including one MetaSchedule trace on r50_c4), so it is evaluated only on set 2,
+defined afterwards. Tables: `results/tvm_head_to_head/set1/`, `results/tvm_head_to_head/set2/`.
+Fix needed on the wheel: apache-tvm 0.27.0.post1 with apache-tvm-ffi 0.1.16 segfaults in IR
+JSON serialization; pinning apache-tvm-ffi 0.1.14.post1 fixes it.
+
+### Runs and spend (spot prices from the launcher's spot-price query; on-demand list prices)
+
+30 runs, estimated USD 11.4 in total (hours from the S3 start/end ledger plus 5 min boot):
+G-set validation and tests USD 4.4 (g4dn.xlarge, 4 on-demand at 0.526/h, rest spot 0.20/h),
+MQLib USD 0.6 (c7a.4xlarge spot 0.29/h), TVM USD 6.4 (7 x c7a.4xlarge, 6 spot 0.29-0.30/h,
+1 on-demand 0.821/h, 2.5-3.4 h each). Failed runs (root cause committed before each rerun):
+052910 (launched before the code commit, terminated), 052953 (tvm-ffi ABI mismatch),
+052132 and 053112 (MQLib runner imports), 072146/072206/072816/072914/073412 (ninja missing
+for the CUDA build). Nothing left running (checked with describe-instances).
