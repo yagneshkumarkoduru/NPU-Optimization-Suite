@@ -78,7 +78,8 @@ def main():
     def pick(mode):
         cands = [k for k, v in summary.items() if v["mode"] == mode]
         return max(cands, key=lambda k: (round(summary[k]["mean_score"], 7), summary[k]["hit_rate"]))
-    chosen = {"sb_final": pick("sb"), "sbts_final": pick("sbts")}
+    chosen = {k: pick(m) for k, m in (("sb_final", "sb"), ("sbts_final", "sbts"))
+              if any(v["mode"] == m for v in summary.values())}
     try:
         commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=_ROOT, text=True).strip()
     except Exception:
