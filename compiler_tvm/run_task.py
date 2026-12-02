@@ -36,8 +36,8 @@ from tvm.ir.utils import derived_object  # noqa: E402
 from tvm.s_tir import meta_schedule as ms  # noqa: E402
 from tvm.s_tir.meta_schedule.measure_callback import PyMeasureCallback  # noqa: E402
 
-from compiler_tvm.analytic import MACHINES, Model, apply_schedule  # noqa: E402
-from compiler_tvm.workloads import BY_NAME, TASKS, TASKS_V2, build_te, reference  # noqa: E402
+from compiler_tvm.analytic import MACHINES, Model, apply_schedule, v3_plan  # noqa: E402
+from compiler_tvm.workloads import BY_NAME, TASKS, TASKS_V2, TASKS_V3, build_te, reference  # noqa: E402
 
 CHECKPOINTS = (32, 64, 128, 256, 512, 1000, 2000)
 
@@ -107,10 +107,11 @@ class TrialLog(PyMeasureCallback):
         self.f.flush()
 
 
-def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs, version="v1"):
+def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs, version="v1", search_budget=96):
     t0 = time.perf_counter()
-    model = Model(task.spec, machine)
-    if version == "v2":  # half as many tile configs, each measured with and without the unroll pragma
+    spec_m = v3_plan(task.spec, task.kind, machine.lanes)[0] if version == "v3" else task.spec
+    model = Model(spec_m, machine)
+    if version in ("v2", "v3"):  # half as many tile configs, each measured with and without the unroll pragma
         ranked0, stats = model.search(k=max(1, k // 2), seed=seed)
         ranked = [(p, {**c, "_unroll": u}) for p, c in ranked0 for u in (0, 64)]
     else:
@@ -126,7 +127,7 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs,
             return
         tried.add(key)
         try:
-            sch = apply_schedule(f, task.spec, cfg, out, pad, lanes=machine.lanes, version=version)
+            sch = apply_schedule(f, task.spec, cfg, out, pad, lanes=machine.lanes, version=version, kind=task.kind)
             lib = tvm.compile(sch.mod, target=target)
             secs = statistics.mean(time_mod(lib, targs))
             err = None
@@ -140,6 +141,29 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs,
 
     for pred, cfg in ranked:
         measure(cfg, pred, "model_topk")
+    if version == "v3":
+        # short measured local search: neighbours (tile moves and unroll toggle) of the 3 best
+        # measured candidates, ordered by the model, 8 per round; stop at search_budget trials
+        # or after 3 rounds without a >0.5% improvement
+        stale = 0
+        while len(trials) < search_budget and stale < 3:
+            before = best[0]
+            top = sorted((t for t in trials if t["run_s"] is not None), key=lambda t: t["run_s"])[:3]
+            pool = {}
+            for t in top:
+                base = {a: (tuple(v) if isinstance(v, list) else v) for a, v in t["cfg"].items()}
+                nbs = model.neighbors(base) + [{**base, "_unroll": 64 if base.get("_unroll", 0) == 0 else 0},
+                                               {**base, "_unroll": 16}]
+                for nb in nbs:
+                    if model.regs_ok(nb) and tuple(sorted(nb.items())) not in tried:
+                        pool[tuple(sorted(nb.items()))] = nb
+            if not pool:
+                break
+            cands = sorted(((model.predict(nb), nb) for nb in pool.values()), key=lambda x: x[0])[:8]
+            for pred, nb in cands:
+                measure(nb, pred, "local_search")
+            stale = stale + 1 if best[0] > before * 0.995 else 0
+        refine = 0
     if refine:
         measured = sorted((t for t in trials if t["run_s"] is not None), key=lambda t: t["run_s"])[:2]
         pool = {}
@@ -235,8 +259,9 @@ def main():
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     names = [t.name for t in TASKS] if args.tasks == "all" else (
-        [t.name for t in TASKS_V2] if args.tasks == "v2" else args.tasks.split(","))
-    seeds = [int(s) for s in args.ms_seeds.split(",") if s != ""]
+        [t.name for t in TASKS_V2] if args.tasks == "v2" else (
+            [t.name for t in TASKS_V3] if args.tasks == "v3" else args.tasks.split(",")))
+    seeds = [] if args.ms_seeds in ("", "none") else [int(s) for s in args.ms_seeds.split(",") if s != ""]
     mcpu, mname = cpu_mcpu()
     machine = MACHINES[mname]
     ncores = int(os.environ.get("TVM_NUM_THREADS", os.cpu_count()))
@@ -258,7 +283,8 @@ def main():
                                         args.ours_refine, 0, targs, version=ver)
             ours_all[ver] = res
             key = "ours" if ver == "v1" else f"ours_{ver}"
-            mods[key] = apply_schedule(f, task.spec, cfg_best, oname, pad, lanes=machine.lanes, version=ver).mod
+            mods[key] = apply_schedule(f, task.spec, cfg_best, oname, pad, lanes=machine.lanes, version=ver,
+                                       kind=task.kind).mod
             print(f"[{name}] ours {ver} tune {res['tune_s']:.1f}s best {res['best_run_s'] * 1e3:.4f} ms", flush=True)
         ours = ours_all.get("v1", next(iter(ours_all.values())))
         ref_tune = ours["tune_s"]
@@ -273,6 +299,8 @@ def main():
                 mods[f"ms_seed{sd}_final"] = sch.mod
                 ms_info[f"seed{sd}"] = {"reused_from": str(prior), "tune_s": None, "trials_run": None}
                 continue
+            if args.ms_trials <= 0:
+                continue  # reuse-only mode and no stored database for this task/seed
             info, snaps = run_ms(f, target, args.ms_trials, sd, ref_tune, out / "ms" / name / f"seed{sd}")
             info["snapshots"] = {k: {kk: vv for kk, vv in v.items() if kk != "mod"} for k, v in snaps.items()}
             ms_info[f"seed{sd}"] = info

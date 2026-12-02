@@ -333,7 +333,55 @@ class Model:
         return res
 
 
-def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16, version="v1"):
+def v3_plan(spec, kind, lanes=16):
+    """v3 (written 2026-12-02 after the v1/v2 results; evaluated on held-out set 3):
+    * shape padding (einsum tasks only): the vector axis is padded to a lane multiple and any
+      other axis of extent > 16 without a divisor in [4, 14] (for example 197 tokens) to a
+      multiple of 8, so register tiles exist for prime extents;
+    * operand packing: an input whose vector-axis dimension is not innermost (attention
+      scores QK^T with K stored [head, token, d]) is copied per parallel tile into a layout
+      with that dimension innermost, so the vector loads become contiguous.
+    Returns (padded_spec, pad_factor per axis or None, packed tensor names)."""
+    import copy
+
+    sp = copy.deepcopy(spec)
+    factors = {}
+    if kind in ("gemm", "bmm_nn", "bmm_nt"):
+        for a, e in list(sp["spatial"].items()) + list(sp["reduce"].items()):
+            f = 1
+            if a == sp["vector_axis"] and e % lanes:
+                f = lanes
+            elif e > 16 and not any(e % d == 0 for d in range(4, 15)):
+                f = 8
+            factors[a] = f
+            if f > 1:
+                ne = -(-e // f) * f
+                (sp["spatial"] if a in sp["spatial"] else sp["reduce"])[a] = ne
+    packs = []
+    for t, dims in sp["inputs"].items():
+        uses = [i for i, d in enumerate(dims) if sp["vector_axis"] in d]
+        if uses and uses[0] != len(dims) - 1 and len(dims[uses[0]]) == 1:
+            packs.append(t)
+            perm = [i for i in range(len(dims)) if i != uses[0]] + [uses[0]]
+            sp["inputs"][t] = [dims[i] for i in perm]
+    return sp, (factors if any(f > 1 for f in factors.values()) else None), packs
+
+
+def _par_root(sch, b, lanes):
+    """Parallelize (and vectorize when possible) a block left at the root."""
+    loops = sch.get_loops(b)
+    if len(loops) > 1:
+        sch.parallel(sch.fuse(*loops[:-1]))
+    else:
+        sch.parallel(loops[0])
+        return
+    ext = sch.get(loops[-1]).extent
+    if int(ext) % lanes == 0:
+        _, inner = sch.split(loops[-1], factors=[None, lanes])
+        sch.vectorize(inner)
+
+
+def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16, version="v1", kind=None):
     """Apply the template with tile config `cfg` to the PrimFunc; returns the Schedule.
 
     v1 (frozen before the full batch): padding computed in its own parallel pass at the root.
@@ -345,10 +393,31 @@ def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16, versi
     from tvm import s_tir
 
     sch = s_tir.Schedule(func)
+    v3_roots, v3_packs = [], []
+    if version == "v3":
+        spec_p, factors, packs = v3_plan(spec, kind, lanes)
+        blk0 = sch.get_sblock(out_name)
+        if factors:
+            names0 = list(spec["spatial"]) + list(spec["reduce"])
+            sch.pad_einsum(blk0, [factors[a] for a in names0])
+            v3_roots += list(sch.get_producers(blk0)) + list(sch.get_consumers(blk0))
+        for t in packs:
+            reads = [r.source.name for r in sch.get(blk0).reads]
+            idx = next(i for i, nm in enumerate(reads) if nm == t or nm.startswith(t + "_"))
+            cb = sch.cache_read(blk0, idx, "global")
+            dims = spec["inputs"][t]
+            u = next(i for i, d in enumerate(dims) if spec["vector_axis"] in d)
+            perm = [i for i in range(len(dims)) if i != u] + [u]
+            if len(dims) == 3:
+                sch.transform_layout(cb, ("write", 0), lambda x0, x1, x2: tuple((x0, x1, x2)[i] for i in perm))
+            else:
+                sch.transform_layout(cb, ("write", 0), lambda x0, x1: tuple((x0, x1)[i] for i in perm))
+            v3_packs.append(cb)
+        spec = spec_p
     saxes, raxes = list(spec["spatial"]), list(spec["reduce"])
     vax = spec["vector_axis"]
     pb = sch.get_sblock(pad_name) if pad_name is not None else None
-    if pb is not None and version == "v1":
+    if pb is not None and version == "v1":  # v2 and v3 fuse the conv padding into the parallel tile
         h, w, c = sch.get_loops(pb)
         hw = sch.fuse(h, w)
         sch.parallel(hw)
@@ -380,7 +449,11 @@ def apply_schedule(func, spec, cfg, out_name="C", pad_name=None, lanes=16, versi
         sch.vectorize(inner)
     init = sch.decompose_reduction(blk, split[raxes[0]][0])
     sch.vectorize(sch.get_loops(init)[-1])
-    if version == "v2":
+    if version in ("v2", "v3"):
+        for cb in v3_packs:
+            sch.compute_at(cb, par)
+        for b in v3_roots:
+            _par_root(sch, b, lanes)
         if pb is not None:
             sch.compute_at(pb, par)
             pl = sch.get_loops(pb)
