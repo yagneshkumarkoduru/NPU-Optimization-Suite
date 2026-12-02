@@ -1,0 +1,35 @@
+{
+ "chosen": {
+  "sbts_final": "sbts_cu_dsb32k_64_2e4"
+ },
+ "summary": {
+  "sbts_cu_dsb8k_64_2e4": {
+   "mean_score": 0.99921099704015,
+   "std_score": 0.0006640697755050755,
+   "hit_rate": 0.125,
+   "mean_time_to_ref_hits": 15.45445,
+   "mode": "sbts"
+  },
+  "sbts_cu_dsb16k_64_2e4": {
+   "mean_score": 0.9993891095155667,
+   "std_score": 0.00041883157746919105,
+   "hit_rate": 0.125,
+   "mean_time_to_ref_hits": 10.7905,
+   "mode": "sbts"
+  },
+  "sbts_cu_dsb16k_64_5e3": {
+   "mean_score": 0.9994249541376191,
+   "std_score": 0.0004513856159853565,
+   "hit_rate": 0.1875,
+   "mean_time_to_ref_hits": 15.910733333333333,
+   "mode": "sbts"
+  },
+  "sbts_cu_dsb32k_64_2e4": {
+   "mean_score": 0.9994821455442522,
+   "std_score": 0.0004300062956602902,
+   "hit_rate": 0.25,
+   "mean_time_to_ref_hits": 19.383225,
+   "mode": "sbts"
+  }
+ }
+}

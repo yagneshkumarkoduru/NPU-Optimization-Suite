@@ -71,7 +71,10 @@ CONFIGS = {
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)
-FINAL = {"sb_final": "sb_dsb_long", "sbts_final": "sbts_bsb"}  # chosen 2026-12-01, validation.json
+FINAL = {"sb_final": "sb_dsb_long", "sbts_final": "sbts_bsb",  # chosen 2026-12-01, validation.json
+         # chosen 2026-12-02 on the large synthetic validation set (4 rounds, results/aws/*-npu-gset/
+         # validation_large.runs.jsonl, combined score 0.999192 vs 0.997824 for sb_dsb_long); frozen before G-set
+         "sbts_final2": "sbts_cu_dsb32k_64_2e4"}
 
 
 def get(name: str) -> SolverConfig:
