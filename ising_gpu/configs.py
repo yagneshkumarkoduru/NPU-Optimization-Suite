@@ -61,6 +61,13 @@ CONFIGS = {
                                  ts_chunk=20000),
     "sbts_cu_dsb4k_64_2e4_cold": _ts("dsb", steps=4000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
                                      ts_chunk=20000, warm_prob=0.0),
+    # fourth validation round: longer dSB ramps (the trend 4k -> 8k improved the validation score)
+    "sbts_cu_dsb16k_64_2e4": _ts("dsb", steps=16000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
+                                 ts_chunk=20000),
+    "sbts_cu_dsb16k_64_5e3": _ts("dsb", steps=16000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=5000,
+                                 ts_chunk=5000),
+    "sbts_cu_dsb32k_64_2e4": _ts("dsb", steps=32000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
+                                 ts_chunk=20000),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)
