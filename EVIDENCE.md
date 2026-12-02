@@ -341,3 +341,29 @@ MQLib USD 0.6 (c7a.4xlarge spot 0.29/h), TVM USD 6.4 (7 x c7a.4xlarge, 6 spot 0.
 052910 (launched before the code commit, terminated), 052953 (tvm-ffi ABI mismatch),
 052132 and 053112 (MQLib runner imports), 072146/072206/072816/072914/073412 (ninja missing
 for the CUDA build). Nothing left running (checked with describe-instances).
+
+## Novelty statement and prior-art check (2026-12-02, owner novelty rules)
+
+Plain answer: **none of the headline results so far is a new method.** They are engineering and
+re-tuned combinations of published methods, and are labelled that way from now on.
+
+| Result | What is ours | Closest prior art (borrowed, cited) | How ours differs | Label |
+|---|---|---|---|---|
+| G-set G55-G81, 0.47% gap at 30 s vs MQLib BURER2002 1.66% | the combination as a GPU pipeline: long discrete-SB ramps as the proposal step, a fused one-warp-per-chain CUDA tabu kernel with bucket maxima as polish, SB warm restarts around an elite pool | discrete SB (Goto et al., Sci. Adv. 2021); tabu search for Max-Cut (Glover; BLS, Benlic and Hao 2013); SB with a tabu mechanism, TESB (Communications Physics 2026, found in this check); hybrid annealer + local search (D-Wave hybrid, Fujitsu DA) | kernel engineering and configuration; the algorithmic pieces are published | **engineering / re-tuned hybrid** |
+| Compiler: 93-98% of MetaSchedule-2000 latency at 70-80x less tuning time | analytic register/cache/parallel model ranking a TVM template, plus padding and packing (v3) | analytical blocking models (Low et al., "Analytical modeling is enough for high-performance BLIS", TOMS 2016); construction-based tensor compilation without search, Roller (Zhu et al., OSDI 2022); Orojenesis/Timeloop-style reuse analysis | re-derivation for a TVM CPU template; no new principle | **engineering** |
+| Ising link: two-die operator partitioning | Ising form of balanced operator partitioning, solved by the SB engine | graph partitioning as Ising (Lucas, Front. Phys. 2014); METIS/Kernighan-Lin; no paper found that applies SB to DNN operator-to-die partitioning (search: QUBO/Ising + DNN partitioning + chiplet, 2026-12-02) | new application, not a new algorithm; and on these graphs CP-SAT is exact in 0.01-0.02 s while SB needs about 18 s for 9 penalty weights | **application, no advantage yet** |
+
+Ablations that say where each gain comes from:
+- G-set (test, 30 s): plain long dSB `sb_final` gives 0.66% mean gap; adding the published tabu
+  polish and warm restarts gives 0.47%. Component ablations on the test set (no tabu at the same
+  32k ramp; no warm restarts) are in `results/aws/*-npu-gset/ablation30/` once run. On the
+  synthetic validation set, warm restarts were worth +0.0003 in score (0.998483 vs 0.998198 cold).
+- Compiler: v1 -> v2 (padding fused into the parallel tile, unroll measured) moves the held-out
+  geomean from 0.930x to 0.978x of MetaSchedule-2000. The analytic model itself is ablated by
+  `v3rand` (same template, padding, packing and trial rules, random candidates and random visit
+  order), run `20261202-114926-npu-tvm`.
+- Ising link: SB reaches the CP-SAT optimum on BERT-base and ResNet-50 (3/3 seeds) and is feasible
+  on 1/3 seeds on ViT-B; contiguous pipeline split is 1.8x worse on ResNet-50 (1.81 vs 1.00 MB),
+  Kernighan-Lin worse on all three. CP-SAT solves all three instances to optimality in under 0.03 s,
+  so the Ising engine adds nothing on these sizes. MODEL traffic, MEASURED times,
+  `results/aws/20261202-110941-npu-link/partition.json`.
