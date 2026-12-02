@@ -52,6 +52,15 @@ CONFIGS = {
                                  ts_chunk=50000),
     "sbts_cu_dsb1k_256_1e6": _ts("dsb", steps=1000, tabu_impl="cuda", ts_chains=256, ts_iters_per_round=1000000,
                                  ts_chunk=50000),
+    # variants around the dSB-seeded short-polish candidate (third validation round)
+    "sbts_cu_dsb4k_64_5e3": _ts("dsb", steps=4000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=5000,
+                                ts_chunk=5000),
+    "sbts_cu_dsb8k_64_2e4": _ts("dsb", steps=8000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
+                                ts_chunk=20000),
+    "sbts_cu_dsb4k_128_2e4": _ts("dsb", steps=4000, tabu_impl="cuda", ts_chains=128, ts_iters_per_round=20000,
+                                 ts_chunk=20000),
+    "sbts_cu_dsb4k_64_2e4_cold": _ts("dsb", steps=4000, tabu_impl="cuda", ts_chains=64, ts_iters_per_round=20000,
+                                     ts_chunk=20000, warm_prob=0.0),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)
