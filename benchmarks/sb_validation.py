@@ -23,7 +23,7 @@ import torch  # noqa: E402
 
 from ising_gpu import solve  # noqa: E402
 from ising_gpu import configs  # noqa: E402
-from ising_gpu.synth import validation_set  # noqa: E402
+from ising_gpu.synth import validation_set, validation_set_large  # noqa: E402
 
 
 def main():
@@ -32,10 +32,11 @@ def main():
     ap.add_argument("--seeds", default="0-2")
     ap.add_argument("--configs", nargs="*", default=list(configs.CONFIGS))
     ap.add_argument("--out", default=str(_ROOT / "results" / "gset_validation" / "validation.json"))
+    ap.add_argument("--large", action="store_true", help="use the large-graph validation set (n 5000-14000)")
     args = ap.parse_args()
     a, b = map(int, args.seeds.split("-"))
     seeds = list(range(a, b + 1))
-    graphs = validation_set()
+    graphs = validation_set_large() if args.large else validation_set()
     torch.zeros(1, device="cuda").sum().item()
     runs = []
     jl = pathlib.Path(args.out).with_suffix(".runs.jsonl")

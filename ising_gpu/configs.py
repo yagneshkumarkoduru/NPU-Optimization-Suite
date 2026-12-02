@@ -1,4 +1,4 @@
-﻿"""Named solver configurations.
+"""Named solver configurations.
 
 Candidates are compared on synthetic validation graphs only (benchmarks/sb_validation.py,
 results/gset_validation/). The winners are frozen into FINAL below before any G-set run.
@@ -38,6 +38,11 @@ CONFIGS = {
     "sbts_dsb_longts": _ts("dsb", ts_iters_per_round=100000),
     "sbts_dsb_tenure_hi": _ts("dsb", tenure_min_frac=0.02, tenure_span_frac=0.10),
     "sbts_dsb_shortts": _ts("dsb", ts_iters_per_round=5000, ts_chunk=1000),
+    # fused CUDA tabu (this work, tabu_cuda.py); candidates for the large-graph validation
+    "sbts_cu_64_2e5": _ts("bsb", tabu_impl="cuda", ts_chains=64, ts_iters_per_round=200000, ts_chunk=20000),
+    "sbts_cu_256_2e5": _ts("bsb", tabu_impl="cuda", ts_chains=256, ts_iters_per_round=200000, ts_chunk=20000),
+    "sbts_cu_64_1e6": _ts("bsb", tabu_impl="cuda", ts_chains=64, ts_iters_per_round=1000000, ts_chunk=50000),
+    "sbts_cu_256_1e6": _ts("bsb", tabu_impl="cuda", ts_chains=256, ts_iters_per_round=1000000, ts_chunk=50000),
 }
 
 # Frozen after the validation sweep (see results/gset_validation/validation.json)

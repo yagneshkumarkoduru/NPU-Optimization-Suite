@@ -1,4 +1,4 @@
-﻿"""Time-budgeted solvers with best-so-far trajectories (for time-to-target).
+"""Time-budgeted solvers with best-so-far trajectories (for time-to-target).
 
 mode="sb"    : SB family alone. Batches of R replicas are restarted until the
                wall-clock budget is spent; best cut over all replicas is kept.
@@ -38,6 +38,7 @@ class SolverConfig:
     warm_a_start: float = 0.5
     elite_size: int = 16
     block: int = 64
+    tabu_impl: str = "torch"  # "torch" (BatchedTabu) or "cuda" (fused kernel, tabu_cuda.py)
 
     def to_dict(self):
         return asdict(self)
@@ -98,7 +99,11 @@ def solve(g: Graph, budget_s: float, seed: int, cfg: SolverConfig, device="cuda"
         k = min(cfg.ts_chains, cfg.sb_replicas)
         sel = torch.topk(cuts, k).indices
         if tabu is None:
-            tabu = BatchedTabu(dg, k, gen, block=cfg.block)
+            if cfg.tabu_impl == "cuda":
+                from .tabu_cuda import CudaTabu
+                tabu = CudaTabu(dg, k, gen)
+            else:
+                tabu = BatchedTabu(dg, k, gen, block=cfg.block)
         tabu.load(S[:, sel].T.contiguous(), max(3, int(cfg.tenure_min_frac * n)),
                   max(1, int(cfg.tenure_span_frac * n)))
         done = 0

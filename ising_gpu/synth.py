@@ -85,3 +85,18 @@ def validation_set(seed_base: int = 7000):
         torus(100, 70, True, s + 11),  # like G62 (n=7000)
         random_graph(10000, 0.0002, False, s + 12),  # like G70
     ]
+
+
+def validation_set_large(seed_base: int = 9100):
+    """Eight graphs shaped like the large G-set families (G55-G81, n = 5000-20000); never G-set itself."""
+    s = seed_base
+    return [
+        random_graph(5000, 0.001, False, s + 1),  # like G55 (random, unit)
+        random_graph(5000, 0.001, True, s + 2),  # like G56 (random, +-1)
+        torus(100, 50, True, s + 3),  # like G57 (torus, +-1)
+        geometric(5000, 11.8, False, s + 4),  # like G58 (planar-like, unit)
+        geometric(7000, 11.8, True, s + 5),  # like G64 (planar-like, +-1)
+        torus(100, 90, True, s + 6),  # like G66 (torus 9000)
+        random_graph(10000, 0.0002, False, s + 7),  # like G70
+        torus(140, 100, True, s + 8),  # like G77 (torus 14000)
+    ]
