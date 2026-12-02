@@ -20,7 +20,13 @@ from datetime import datetime, timezone
 
 _ROOT = pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(_ROOT))
-from ising_gpu.gset_bks import BKS, GSET_IDS  # noqa: E402
+import importlib.util  # noqa: E402
+
+# load the BKS table by path: the ising_gpu package imports torch, which a CPU baseline host need not have
+_spec = importlib.util.spec_from_file_location("gset_bks", _ROOT / "ising_gpu" / "gset_bks.py")
+_bks = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_bks)
+BKS, GSET_IDS = _bks.BKS, _bks.GSET_IDS
 
 N_OF = {**{i: 800 for i in range(1, 22)}, **{i: 2000 for i in range(22, 43)}, **{i: 1000 for i in range(43, 48)},
         48: 3000, 49: 3000, 50: 3000, **{i: 1000 for i in range(51, 55)}, **{i: 5000 for i in range(55, 60)},

@@ -11,7 +11,7 @@ ROUNDS=${ROUNDS:-10}
 apt-get update -y >/dev/null && apt-get install -y python3-venv python3-pip git >/dev/null
 python3 -m venv /opt/venv
 . /opt/venv/bin/activate
-pip install -q apache-tvm==0.27.0.post1 numpy xgboost psutil scipy cloudpickle tornado 2>&1 | tail -2
+pip install -q apache-tvm==0.27.0.post1 "apache-tvm-ffi==0.1.14.post1" numpy xgboost psutil scipy cloudpickle tornado 2>&1 | tail -2
 pip freeze > "$RUN_OUT/pip_freeze.txt"
 lscpu > "$RUN_OUT/cpu.txt"
 TOK=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H 'X-aws-ec2-metadata-token-ttl-seconds: 60')
