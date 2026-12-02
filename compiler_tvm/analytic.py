@@ -112,7 +112,9 @@ class Model:
         for a in self.saxes:
             fs = factorizations(self.ext[a], 4)
             if a == self.vax:
-                fs = [f for f in fs if f[3] % m.lanes == 0 and f[3] <= 4 * m.lanes]
+                # power-of-two register widths only: LLVM splits a <48 x float> vector badly
+                # (measured 20x slower on the development task bert_qkvo, pilot 20261202-053655)
+                fs = [f for f in fs if f[3] in (m.lanes, 2 * m.lanes, 4 * m.lanes)]
                 if not fs:  # vector axis too short or not a lane multiple: whole axis in registers
                     fs = [f for f in factorizations(self.ext[a], 4) if f[3] == self.ext[a]]
             else:
@@ -226,16 +228,21 @@ class Model:
         compute = steps * step + visits * (2 * acc / m.store_per_cycle + m.microtile_overhead_cycles)
         t1, p1 = level_traffic(m.l1_bytes)
         t2, p2 = level_traffic(m.l2_bytes)
-        t3, p3 = level_traffic(m.l3_bytes_per_core)
         out_bytes = chunk_spatial * self.bp
-        mem = max(t1 / m.l1_fill_bpc, (t2 + out_bytes) / m.l2_fill_bpc, (t3 + out_bytes) / m.l3_fill_bpc)
+        mem = max(t1 / m.l1_fill_bpc, (t2 + out_bytes) / m.l2_fill_bpc)
+        in_l3 = self.compulsory <= m.l3_bytes_per_core * m.cores
+        t3 = 0.0
+        if not in_l3:  # problem does not stay in the last-level cache: DRAM refills per chunk
+            t3, p3 = level_traffic(m.l3_bytes_per_core)
+            mem = max(mem, (t3 + out_bytes) / m.l3_fill_bpc)
         chunk_cycles = max(compute, mem) + 0.1 * min(compute, mem)  # imperfect overlap
         P = 1
         for a in self.saxes:
             P *= cfg[a][0]
         waves = math.ceil(P / m.cores)
         t = waves * chunk_cycles / m.freq_hz + m.par_overhead_s
-        t = max(t, self.compulsory / m.dram_bw)
+        if not in_l3:
+            t = max(t, self.compulsory / m.dram_bw)
         if detail:
             return {"pred_s": t, "compute_cycles": compute, "mem_cycles": mem, "l1_traffic": t1, "l2_traffic": t2,
                     "l3_traffic": t3, "acc_regs": acc, "parallel_chunks": P, "waves": waves, "step_cycles": step}
@@ -318,7 +325,7 @@ class Model:
                             g[j] *= pr
                             nb = dict(cfg)
                             nb[a] = tuple(g)
-                            if a == self.vax and (g[3] % self.m.lanes or g[3] > 4 * self.m.lanes):
+                            if a == self.vax and g[3] not in (self.m.lanes, 2 * self.m.lanes, 4 * self.m.lanes):
                                 continue
                             if a in self.saxes and a != self.vax and g[3] > 14:
                                 continue
