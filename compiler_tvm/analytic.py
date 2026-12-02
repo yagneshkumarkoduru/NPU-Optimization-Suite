@@ -115,8 +115,10 @@ class Model:
                 # power-of-two register widths only: LLVM splits a <48 x float> vector badly
                 # (measured 20x slower on the development task bert_qkvo, pilot 20261202-053655)
                 fs = [f for f in fs if f[3] in (m.lanes, 2 * m.lanes, 4 * m.lanes)]
-                if not fs:  # vector axis too short or not a lane multiple: whole axis in registers
-                    fs = [f for f in factorizations(self.ext[a], 4) if f[3] == self.ext[a]]
+                if not fs:  # vector axis not a lane multiple (e.g. 197 tokens): scalar register tile
+                    # (a whole-axis <197 x float> vector made LLVM compile for minutes per candidate,
+                    # pilot 20261202-110358; v3 pads the axis instead)
+                    fs = [f for f in factorizations(self.ext[a], 4) if f[3] == 1]
             else:
                 fs = [f for f in fs if f[3] <= 14]
             opts[a] = fs
