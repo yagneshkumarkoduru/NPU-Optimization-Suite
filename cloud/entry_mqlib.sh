@@ -5,7 +5,7 @@ HEUR=${HEUR:-"BURER2002"}
 SEEDS=${SEEDS:-0-15}
 TAG=${TAG:-mqlib_pilot}
 BUDGET=${BUDGET:-}
-apt-get update -y >/dev/null && apt-get install -y build-essential git >/dev/null
+apt-get update -y >/dev/null && apt-get install -y build-essential git python3-numpy >/dev/null
 lscpu | head -20 > "$RUN_OUT/cpu.txt"
 git clone -q https://github.com/MQLib/MQLib "$RUN_DATA/MQLib"
 ( cd "$RUN_DATA/MQLib" && git checkout -q 585496274af5abb0849d0d47e135496b4688680b && make -j"$(nproc)" >/dev/null 2>&1 )
