@@ -1,0 +1,48 @@
+{
+ "tag": "test30",
+ "config_name": "sbts_final2",
+ "config": {
+  "mode": "sbts",
+  "sb": {
+   "variant": "dsb",
+   "steps": 32000,
+   "dt": 1.25,
+   "dt_safety": 0.9,
+   "a0": 1.0,
+   "c0_scale": 0.5,
+   "gamma": 0.0,
+   "T0": 0.0,
+   "sample_every": 10,
+   "sample_frac": 0.3,
+   "adaptive": false,
+   "a_start": 0.0
+  },
+  "sb_replicas": 0,
+  "ts_chains": 64,
+  "ts_iters_per_round": 20000,
+  "ts_chunk": 20000,
+  "tenure_min_frac": 0.01,
+  "tenure_span_frac": 0.05,
+  "warm_prob": 0.5,
+  "warm_noise": 0.3,
+  "warm_a_start": 0.5,
+  "elite_size": 16,
+  "block": 64,
+  "tabu_impl": "cuda"
+ },
+ "command": "python benchmarks/gset_benchmark.py --config sbts_final2 --ids 55-81 --seeds 0-4 --tag test30",
+ "budget_rule": "10 s for n<=3000, 30 s for n>=5000",
+ "dataset": "G-set, Stanford copy (web.stanford.edu/~yyye/yyye/Gset/), 71 instances",
+ "environment": {
+  "git_commit": "unknown",
+  "python": "3.13.18",
+  "torch": "2.12.1+cu130",
+  "cuda": "13.0",
+  "gpu": "Tesla T4",
+  "cpu": "x86_64",
+  "platform": "Linux-7.0.0-1018-aws-x86_64-with-glibc2.39",
+  "numpy": "2.3.5"
+ },
+ "date_utc": "2026-12-02T08:08:14.724537+00:00",
+ "label": "MEASURED (real public benchmark, wall clock on AWS g4dn.xlarge GPU)"
+}

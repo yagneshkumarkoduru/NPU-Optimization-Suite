@@ -1,0 +1,324 @@
+{
+ "label": "MEASURED (ours, MQLib); published values cited",
+ "summary": {
+  "budget_s": 300.0,
+  "instances": 17,
+  "ours_mean_gap_pct": 0.3774126096603136,
+  "BURER2002_mean_gap_pct": 1.4677341891337121,
+  "ours_mean_beats_BURER2002_mean": 16,
+  "ours_mean_ties_BURER2002_mean": 0,
+  "ours_mean_beats_BURER2002_best_of_all_seeds": 16,
+  "ours_worst_seed_beats_BURER2002_best_of_all_seeds": 16,
+  "BURER2002_compared_instances": 17,
+  "ours_mean_beats_published": {
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": "8/8",
+   "pub:MiP-CRIM (arXiv 2606.30333, L40S)": "1/2",
+   "pub:D-Wave (as reported in arXiv 2606.30333)": "1/2"
+  }
+ },
+ "rows": [
+  {
+   "instance": "G55",
+   "bks": 10299,
+   "ours_n": 3,
+   "ours_mean": 10292.333333333334,
+   "ours_best": 10296.0,
+   "ours_std": 2.6246692913372702,
+   "ours_gap_mean_pct": 0.06473120367672648,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.039,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 10265.0625,
+   "BURER2002_best": 10281.0,
+   "BURER2002_gap_mean_pct": 0.3295222837168657,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    10049,
+    2.0
+   ],
+   "pub:MiP-CRIM (arXiv 2606.30333, L40S)": [
+    10173,
+    null
+   ],
+   "pub:D-Wave (as reported in arXiv 2606.30333)": [
+    10259,
+    null
+   ]
+  },
+  {
+   "instance": "G56",
+   "bks": 4017,
+   "ours_n": 3,
+   "ours_mean": 4014.3333333333335,
+   "ours_best": 4015.0,
+   "ours_std": 0.4714045207910317,
+   "ours_gap_mean_pct": 0.06638453240394611,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.04,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 3982.1875,
+   "BURER2002_best": 3991.0,
+   "BURER2002_gap_mean_pct": 0.8666293253671894
+  },
+  {
+   "instance": "G57",
+   "bks": 3494,
+   "ours_n": 3,
+   "ours_mean": 3484.0,
+   "ours_best": 3484.0,
+   "ours_std": 0.0,
+   "ours_gap_mean_pct": 0.28620492272467085,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.058,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 3437.875,
+   "BURER2002_best": 3446.0,
+   "BURER2002_gap_mean_pct": 1.6063251287922151
+  },
+  {
+   "instance": "G58",
+   "bks": 19294,
+   "ours_n": 3,
+   "ours_mean": 19276.333333333332,
+   "ours_best": 19278.0,
+   "ours_std": 1.247219128924647,
+   "ours_gap_mean_pct": 0.09156559897723582,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.044,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 19111.6875,
+   "BURER2002_best": 19138.0,
+   "BURER2002_gap_mean_pct": 0.9449181092567638
+  },
+  {
+   "instance": "G59",
+   "bks": 6088,
+   "ours_n": 3,
+   "ours_mean": 6074.0,
+   "ours_best": 6075.0,
+   "ours_std": 0.816496580927726,
+   "ours_gap_mean_pct": 0.22996057818659657,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.05,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 5950.875,
+   "BURER2002_best": 5973.0,
+   "BURER2002_gap_mean_pct": 2.2523817345597896
+  },
+  {
+   "instance": "G60",
+   "bks": 14190,
+   "ours_n": 3,
+   "ours_mean": 14173.333333333334,
+   "ours_best": 14176.0,
+   "ours_std": 2.494438257849294,
+   "ours_gap_mean_pct": 0.11745360582569457,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.026,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 14134.5,
+   "BURER2002_best": 14143.0,
+   "BURER2002_gap_mean_pct": 0.39112050739957716,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    13828,
+    3.42
+   ]
+  },
+  {
+   "instance": "G61",
+   "bks": 5799,
+   "ours_n": 3,
+   "ours_mean": 5793.0,
+   "ours_best": 5794.0,
+   "ours_std": 0.816496580927726,
+   "ours_gap_mean_pct": 0.10346611484738748,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.026,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 5743.375,
+   "BURER2002_best": 5762.0,
+   "BURER2002_gap_mean_pct": 0.9592171063976548
+  },
+  {
+   "instance": "G62",
+   "bks": 4872,
+   "ours_n": 3,
+   "ours_mean": 4849.333333333333,
+   "ours_best": 4852.0,
+   "ours_std": 1.8856180831641267,
+   "ours_gap_mean_pct": 0.4652435686918508,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.017,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 4785.375,
+   "BURER2002_best": 4794.0,
+   "BURER2002_gap_mean_pct": 1.7780172413793103
+  },
+  {
+   "instance": "G63",
+   "bks": 27047,
+   "ours_n": 3,
+   "ours_mean": 27018.333333333332,
+   "ours_best": 27021.0,
+   "ours_std": 2.494438257849294,
+   "ours_gap_mean_pct": 0.10598834128246341,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.026,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 26795.75,
+   "BURER2002_best": 26812.0,
+   "BURER2002_gap_mean_pct": 0.9289385144378305
+  },
+  {
+   "instance": "G64",
+   "bks": 8753,
+   "ours_n": 3,
+   "ours_mean": 8727.333333333334,
+   "ours_best": 8736.0,
+   "ours_std": 6.128258770283412,
+   "ours_gap_mean_pct": 0.2932327963745694,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.039,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 8541.875,
+   "BURER2002_best": 8589.0,
+   "BURER2002_gap_mean_pct": 2.412030161087627,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    8313,
+    3.4
+   ]
+  },
+  {
+   "instance": "G65",
+   "bks": 5562,
+   "ours_n": 3,
+   "ours_mean": 5536.0,
+   "ours_best": 5538.0,
+   "ours_std": 1.632993161855452,
+   "ours_gap_mean_pct": 0.46745774901114706,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.04,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 5461.625,
+   "BURER2002_best": 5468.0,
+   "BURER2002_gap_mean_pct": 1.8046565983459186,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    5366,
+    4.2
+   ]
+  },
+  {
+   "instance": "G66",
+   "bks": 6364,
+   "ours_n": 3,
+   "ours_mean": 6329.333333333333,
+   "ours_best": 6330.0,
+   "ours_std": 0.9428090415820634,
+   "ours_gap_mean_pct": 0.5447307772889216,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.044,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 6232.125,
+   "BURER2002_best": 6238.0,
+   "BURER2002_gap_mean_pct": 2.072203016970459,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    6018,
+    5.29
+   ]
+  },
+  {
+   "instance": "G67",
+   "bks": 6950,
+   "ours_n": 3,
+   "ours_mean": 6911.333333333333,
+   "ours_best": 6914.0,
+   "ours_std": 1.8856180831641267,
+   "ours_gap_mean_pct": 0.5563549160671506,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.043,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 6828.625,
+   "BURER2002_best": 6838.0,
+   "BURER2002_gap_mean_pct": 1.7464028776978417,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    6546,
+    6.34
+   ]
+  },
+  {
+   "instance": "G70",
+   "bks": 9595,
+   "ours_n": 3,
+   "ours_mean": 9482.0,
+   "ours_best": 9490.0,
+   "ours_std": 5.715476066494082,
+   "ours_gap_mean_pct": 1.1776967170401251,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.037,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 9525.3125,
+   "BURER2002_best": 9541.0,
+   "BURER2002_gap_mean_pct": 0.7262897342365816,
+   "pub:MiP-CRIM (arXiv 2606.30333, L40S)": [
+    9531,
+    null
+   ],
+   "pub:D-Wave (as reported in arXiv 2606.30333)": [
+    9514,
+    null
+   ]
+  },
+  {
+   "instance": "G72",
+   "bks": 7008,
+   "ours_n": 3,
+   "ours_mean": 6964.666666666667,
+   "ours_best": 6968.0,
+   "ours_std": 2.494438257849294,
+   "ours_gap_mean_pct": 0.6183409436834051,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.056,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 6863.375,
+   "BURER2002_best": 6878.0,
+   "BURER2002_gap_mean_pct": 2.063712899543379
+  },
+  {
+   "instance": "G77",
+   "bks": 9940,
+   "ours_n": 3,
+   "ours_mean": 9884.0,
+   "ours_best": 9888.0,
+   "ours_std": 3.265986323710904,
+   "ours_gap_mean_pct": 0.5633802816901409,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.038,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 9745.5,
+   "BURER2002_best": 9754.0,
+   "BURER2002_gap_mean_pct": 1.9567404426559356,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    9390,
+    11.79
+   ]
+  },
+  {
+   "instance": "G81",
+   "bks": 14060,
+   "ours_n": 3,
+   "ours_mean": 13966.666666666666,
+   "ours_best": 13972.0,
+   "ours_std": 4.109609335312651,
+   "ours_gap_mean_pct": 0.6638217164532997,
+   "ours_hits_bks": 0,
+   "ours_wall_max_s": 300.036,
+   "BURER2002_n": 16,
+   "BURER2002_mean": 13763.0,
+   "BURER2002_best": 13774.0,
+   "BURER2002_gap_mean_pct": 2.112375533428165,
+   "pub:GPU-SOIM (arXiv 2505.22631, A100)": [
+    13254,
+    23.37
+   ]
+  }
+ ]
+}
