@@ -1,0 +1,46 @@
+{
+ "label": "PUBLISHED (copied from the cited sources, not re-run)",
+ "notes": "f_best = best cut over the runs, f_avg = average best cut over the runs, t_s = average CPU seconds to reach f_best as reported. BLS G72 f_avg is identical to G67 (6935.3, same std) in the source table and is treated as a typo (excluded). Values transcribed 2026-12-21.",
+ "sources": {
+  "BLS": "U. Benlic, J.-K. Hao. Breakout Local Search for the Max-Cut problem. Eng. Appl. Artif. Intell. 26(3):1162-1173, 2013. doi:10.1016/j.engappai.2012.09.001. Numbers from the authors' preprint, Table 2 (Xeon E5440 2.83 GHz, 20 runs, 200000*|V| iterations per run). The published Table 2 was not checked.",
+  "MOH": "F. Ma, J.-K. Hao. A multiple search operator heuristic for the max-k-cut problem. Ann. Oper. Res. 248(1-2):365-403, 2017. doi:10.1007/s10479-016-2234-0. Numbers from arXiv:1510.09156v1, Table 1, k=2 (Xeon E5440 2.83 GHz, 20 runs; time limit 120 min for 5000<=|V|<10000, 240 min for |V|>=10000)."
+ },
+ "BLS": {
+  "G55": {"f_best": 10294, "f_avg": 10282.4, "t_s": 842},
+  "G56": {"f_best": 4012, "f_avg": 3998.65, "t_s": 786},
+  "G57": {"f_best": 3492, "f_avg": 3488.6, "t_s": 1440},
+  "G58": {"f_best": 19263, "f_avg": 19255.9, "t_s": 1354},
+  "G59": {"f_best": 6078, "f_avg": 6067.9, "t_s": 2485},
+  "G60": {"f_best": 14176, "f_avg": 14166.8, "t_s": 2822},
+  "G61": {"f_best": 5789, "f_avg": 5773.35, "t_s": 7420},
+  "G62": {"f_best": 4868, "f_avg": 4863.8, "t_s": 5465},
+  "G63": {"f_best": 26997, "f_avg": 26980.7, "t_s": 6318},
+  "G64": {"f_best": 8735, "f_avg": 8735.0, "t_s": 4090},
+  "G65": {"f_best": 5558, "f_avg": 5551.2, "t_s": 4316},
+  "G66": {"f_best": 6360, "f_avg": 6350.2, "t_s": 6171},
+  "G67": {"f_best": 6940, "f_avg": 6935.3, "t_s": 3373},
+  "G70": {"f_best": 9541, "f_avg": 9527.1, "t_s": 11365},
+  "G72": {"f_best": 6998, "f_avg": null, "t_s": 12563},
+  "G77": {"f_best": 9926, "f_avg": 9916.1, "t_s": 9226},
+  "G81": {"f_best": 14030, "f_avg": 14021.7, "t_s": 20422}
+ },
+ "MOH": {
+  "G55": {"f_best": 10299, "f_avg": 10283.40, "t_s": 1230.4},
+  "G56": {"f_best": 4016, "f_avg": 4007.47, "t_s": 990.4},
+  "G57": {"f_best": 3494, "f_avg": 3486.80, "t_s": 1528.3},
+  "G58": {"f_best": 19288, "f_avg": 19275.40, "t_s": 1522.3},
+  "G59": {"f_best": 6087, "f_avg": 6077.19, "t_s": 2498.8},
+  "G60": {"f_best": 14190, "f_avg": 14173.00, "t_s": 2945.4},
+  "G61": {"f_best": 5798, "f_avg": 5782.67, "t_s": 6603.3},
+  "G62": {"f_best": 4868, "f_avg": 4851.73, "t_s": 5568.6},
+  "G63": {"f_best": 27033, "f_avg": 27019.20, "t_s": 6492.1},
+  "G64": {"f_best": 8747, "f_avg": 8700.87, "t_s": 4011.1},
+  "G65": {"f_best": 5560, "f_avg": 5554.40, "t_s": 4709.5},
+  "G66": {"f_best": 6360, "f_avg": 6354.53, "t_s": 6061.9},
+  "G67": {"f_best": 6942, "f_avg": 6936.53, "t_s": 14214.3},
+  "G70": {"f_best": 9544, "f_avg": 9527.80, "t_s": 6364.0},
+  "G72": {"f_best": 6998, "f_avg": 6991.53, "t_s": 6586.6},
+  "G77": {"f_best": 9928, "f_avg": 9920.00, "t_s": 9863.6},
+  "G81": {"f_best": 14036, "f_avg": 14020.30, "t_s": 10422.0}
+ }
+}
