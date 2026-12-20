@@ -1,6 +1,6 @@
 # Reproducing the paper
 
-Branch `research/npu-ising`. All numbers in `paper/main.tex` come from committed files; nothing below needs
+Branch `main`. All numbers in `paper/main.tex` come from committed files; nothing below needs
 new compute unless you want to re-run the solver.
 
 ## 1. Regenerate every table, figure and number (CPU, seconds)

@@ -154,7 +154,7 @@ A clean-protocol measurement of discrete simulated bifurcation on the 17 large G
 
 ## Data and code availability
 
-Code, configurations and every run record are in the repository branch `research/npu-ising`. The G-set files come from <https://web.stanford.edu/~yyye/yyye/Gset/>. Table 1, Table 2, Table 3, Table 4, Table 5 and all figures are produced by `paper/scripts/analysis.py` from the committed files under `results/aws/`; `paper/REPRODUCE.md` maps each table to its run identifiers and gives the commands to re-run the solver. Published baseline values are in `results/gset_published/published_gset_55_81.json`. The cloud runs for this paper cost an estimated USD 6.5 (Appendix D).
+Code, configurations and every run record are in the repository (branch `main`). The G-set files come from <https://web.stanford.edu/~yyye/yyye/Gset/>. Table 1, Table 2, Table 3, Table 4, Table 5 and all figures are produced by `paper/scripts/analysis.py` from the committed files under `results/aws/`; `paper/REPRODUCE.md` maps each table to its run identifiers and gives the commands to re-run the solver. Published baseline values are in `results/gset_published/published_gset_55_81.json`. The cloud runs for this paper cost an estimated USD 6.5 (Appendix D).
 
 
 ## References
