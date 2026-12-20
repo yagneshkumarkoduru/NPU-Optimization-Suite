@@ -1,0 +1,35 @@
+{
+ "chosen": {
+  "sbts_final": "sbts_final2"
+ },
+ "summary": {
+  "sbts_final2": {
+   "mean_score": 0.9994850902947171,
+   "std_score": 0.0004661272959311561,
+   "hit_rate": 0.2916666666666667,
+   "mean_time_to_ref_hits": 20.866957142857142,
+   "mode": "sbts"
+  },
+  "sbts_final2_amp": {
+   "mean_score": 0.9994746081144236,
+   "std_score": 0.000485967479199808,
+   "hit_rate": 0.2916666666666667,
+   "mean_time_to_ref_hits": 20.798285714285715,
+   "mode": "sbts"
+  },
+  "sbts_dsb8k_2e5": {
+   "mean_score": 0.9990742913870218,
+   "std_score": 0.0008087467689756533,
+   "hit_rate": 0.125,
+   "mean_time_to_ref_hits": 28.714333333333332,
+   "mode": "sbts"
+  },
+  "sbts_dsb8k_2e5_amp": {
+   "mean_score": 0.9990403233747781,
+   "std_score": 0.0007795766544613288,
+   "hit_rate": 0.08333333333333333,
+   "mean_time_to_ref_hits": 26.92205,
+   "mode": "sbts"
+  }
+ }
+}

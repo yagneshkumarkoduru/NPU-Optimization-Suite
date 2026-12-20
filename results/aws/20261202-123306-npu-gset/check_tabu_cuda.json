@@ -1,0 +1,96 @@
+{
+ "cases": [
+  {
+   "graph": "torus_100x50_pm_s1",
+   "n": 5000,
+   "m": 10000,
+   "cuda": {
+    "iters": 200000,
+    "seconds": 1.003438274000004,
+    "iters_per_s_per_chain": 199314.7014442058,
+    "chain_iters_per_s": 12756140.892429171,
+    "best_mean": 2813.375,
+    "best_max": 3092.0,
+    "best_state_max_err": 0.0,
+    "best_ge_start": true,
+    "cut_track_err": 0.0,
+    "gain_track_err": 0.0,
+    "ok": true
+   },
+   "torch": {
+    "iters": 4096,
+    "seconds": 0.7672954789999977,
+    "iters_per_s_per_chain": 5338.230332515764,
+    "chain_iters_per_s": 341646.7412810089,
+    "best_mean": 2800.5625,
+    "best_max": 2978.0,
+    "best_state_max_err": 0.0,
+    "best_ge_start": true
+   }
+  },
+  {
+   "graph": "rand_n5000_p0.001_unit_s2",
+   "n": 5000,
+   "m": 12509,
+   "cuda": {
+    "iters": 200000,
+    "seconds": 1.6202416590000013,
+    "iters_per_s_per_chain": 123438.37654651975,
+    "chain_iters_per_s": 7900056.098977264,
+    "best_mean": 9688.03125,
+    "best_max": 9944.0,
+    "best_state_max_err": 0.0,
+    "best_ge_start": true,
+    "cut_track_err": 0.0,
+    "gain_track_err": 0.0,
+    "ok": true
+   },
+   "torch": {
+    "iters": 4096,
+    "seconds": 0.6692566950000014,
+    "iters_per_s_per_chain": 6120.22267479893,
+    "chain_iters_per_s": 391694.2511871315,
+    "best_mean": 9667.625,
+    "best_max": 9846.0,
+    "best_state_max_err": 0.0,
+    "best_ge_start": true
+   }
+  },
+  {
+   "graph": "torus_140x100_pm_s3",
+   "n": 14000,
+   "m": 28000,
+   "cuda": {
+    "iters": 200000,
+    "seconds": 1.5760405959999986,
+    "iters_per_s_per_chain": 126900.2844898801,
+    "chain_iters_per_s": 8121618.207352326,
+    "best_mean": 7744.03125,
+    "best_max": 8182.0,
+    "best_state_max_err": 0.0,
+    "best_ge_start": true,
+    "cut_track_err": 0.0,
+    "gain_track_err": 0.0,
+    "ok": true
+   },
+   "torch": {
+    "iters": 4096,
+    "seconds": 0.9180418429999975,
+    "iters_per_s_per_chain": 4461.670272691494,
+    "chain_iters_per_s": 285546.8974522556,
+    "best_mean": 7491.28125,
+    "best_max": 7708.0,
+    "best_state_max_err": 0.0,
+    "best_ge_start": true
+   }
+  }
+ ],
+ "frozen_mask_test": {
+  "frozen_moved": false,
+  "best_frozen_moved": false,
+  "gain_err": 0.0,
+  "ok": true
+ },
+ "all_ok": true,
+ "gpu": "Tesla T4"
+}
