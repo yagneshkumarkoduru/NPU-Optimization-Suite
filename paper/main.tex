@@ -1,0 +1,266 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\ours}{\textsc{dSB-32k+T}}
+
+\title{Anneal Longer, Not More Often:\\ Discrete Simulated Bifurcation on the Large G-set Max-Cut Instances\\ under a Clean Selection Protocol}
+\author{Yagnesh Kumar Koduru\\ Independent Researcher\\ \texttt{yagneshkumarkoduru@gmail.com}}
+\date{December 21, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Simulated bifurcation (SB) is a GPU-friendly Ising heuristic, but published G-set results mostly cover small instances, use single runs, or tune on the benchmark itself. We study discrete SB (dSB) on the 17 largest G-set Max-Cut instances (G55--G81, 5{,}000--20{,}000 vertices) with every setting chosen on synthetic graphs of the same families and a single test pass. On one NVIDIA T4, the frozen configuration (dSB with 32{,}000-step ramps, a fused CUDA tabu polish and elite warm restarts) reaches a mean gap to the best-known cut of $0.469\% \pm 0.014$ (10 seeds, 30\,s per instance) and $0.377\% \pm 0.005$ (3 seeds, 300\,s). MQLib's Burer--Monteiro--Zhang heuristic, run under the same wall clock, reaches $1.663\% \pm 0.030$ (16 seeds); our mean is higher on 16 of 17 instances. Paired ablations locate the gain: lengthening the annealing ramp from 4{,}000 to 32{,}000 steps accounts for $0.168 \pm 0.008$ percentage points, while the tabu polish and warm restarts together add $0.015 \pm 0.013$, and an amplitude-guided tabu variant of our own adds nothing. Against published averages of breakout local search and the multiple search operator heuristic, whose reported time to best is 26--680 times our 30\,s budget on older CPUs, SB at 300\,s is better on all four random graphs but trails by 0.3--0.4 points on toroidal spin glasses and by 0.5--0.6 on the sparse G70. No best-known value was reached. The contribution is a careful measurement of a published method, not a new algorithm.
+\end{abstract}
+
+\section{Introduction}
+
+Max-Cut on the G-set graphs \citep{helmberg2000spectral,gsetpage} is the most common test bed for Ising machines and their software emulations. Its largest instances, G55--G81, are hard: the best-known values were improved as recently as 2024--2026 \citep{goudet2024island,zick2025g81,zick2026cosm,khan2025g63}, and the strongest classical heuristics, breakout local search (BLS) \citep{benlic2013bls} and the multiple search operator heuristic (MOH) \citep{ma2017moh}, need tens of minutes to hours per run on a CPU. Simulated bifurcation (SB) \citep{goto2019sb,goto2021sb} integrates a classical nonlinear Hamiltonian system that is naturally batched on a GPU, and has been combined with tabu search \citep{tao2026tesb}. Published SB results, however, mostly concern the smaller G-set instances (G1--G30 in \citep{tao2026tesb}), and comparisons on G55--G81 often use single runs or other hardware \citep{gonul2025soim,banerjee2026mipcrim}.
+
+This paper asks a narrow question: under a protocol that never tunes on the test instances, how close does a carefully engineered GPU implementation of discrete SB get to the best known cuts of G55--G81, and which of its components matter? The answer is useful for anyone positioning an Ising machine or a GPU heuristic against classical local search, because it separates what SB itself delivers from what bolt-on local search adds.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+\item \textbf{A clean measurement.} All 17 configurations were compared only on eight synthetic graphs shaped like the G-set families; the winner was frozen in a commit before the test runs; the test used 10 seeds at 30\,s and 3 seeds at 300\,s per instance on one T4 GPU, and the MQLib heuristics \citep{dunning2018mqlib} were run with their published code under the same wall clock (Section~\ref{sec:setup}). Every run record is released.
+\item \textbf{An attribution of the gain.} Paired ablations on the test instances show that ramp length dominates: 32{,}000-step ramps improve on 4{,}000-step ramps by $0.168 \pm 0.008$\,pp, whereas the tabu polish and elite warm restarts add $0.015 \pm 0.013$\,pp, within two seed standard deviations of zero. A candidate variant of our own, amplitude-guided tabu, gives no gain (Section~\ref{sec:ablation}).
+\item \textbf{A structure-resolved comparison with the strongest published heuristics.} SB is ahead of the published BLS and MOH averages on the random-graph family at a small fraction of their reported time, roughly level on the denser family usually labelled planar, and clearly behind on the toroidal $\pm 1$ spin glasses and on the very sparse G70 (Section~\ref{sec:results}).
+\item \textbf{An open implementation}: batched dSB in PyTorch with CUDA-graph replay and a spectral step-size cap that is needed for graphs with all-positive weights, and a fused one-warp-per-chain CUDA tabu kernel that runs $1.2$--$2.2\times 10^5$ moves per second per chain on a T4 (Section~\ref{sec:method}).
+\end{enumerate}
+We do not claim a new algorithm. dSB is from \citet{goto2021sb}; the combination of SB with tabu search is published as TESB \citep{tao2026tesb}; tabu search for Max-Cut goes back to \citet{glover1989tabu} and \citet{kochenberger2013tabu}.
+
+\section{Related work}
+
+\paragraph{Simulated bifurcation.} \citet{goto2019sb} introduced adiabatic SB; \citet{goto2021sb} proposed the ballistic (bSB) and discrete (dSB) variants with inelastic walls, which we use unchanged apart from the step-size cap of Section~\ref{sec:method}. \citet{kanao2022thermal} added thermal fluctuations. TESB \citep{tao2026tesb} feeds tabu-style memory back into SB and reports time-to-solution on G1--G10, G21--G30 and K2000 on an RTX 4090, but no results on G55--G81.
+
+\paragraph{Classical heuristics on large G-set instances.} BLS \citep{benlic2013bls} and MOH \citep{ma2017moh} are the strongest single-solution heuristics with published per-instance averages on G55--G81; large-population methods \citep{goudet2024island} and recent GPU heuristics \citep{zick2025g81,zick2026cosm,khan2025g63} set the current best-known values. MQLib \citep{dunning2018mqlib} provides reference implementations of many Max-Cut and QUBO heuristics, including the rank-two relaxation heuristic of \citet{burer2002rank2} (BURER2002), and a hyper-heuristic (HH) that selects among them.
+
+\paragraph{GPU Ising and QUBO solvers.} Adaptive Bulk Search and its successor run many local searches on multiple GPUs \citep{yasudo2020abs,nakano2023dabs}. GPU-SOIM \citep{gonul2025soim} reports single runs on several G55--G81 instances in 2--23\,s on an A100, and MiP-CRIM \citep{banerjee2026mipcrim} reports G55 and G70 on an L40S. Their values are below ours where they overlap, except on G70 (Section~\ref{sec:results}), but hardware, run counts and budgets differ, so we list them for reference only.
+
+\section{Method}
+\label{sec:method}
+
+\paragraph{Problem.} For a graph with symmetric integer weights $w_{ij}$ and spins $s \in \{-1,+1\}^n$, the cut value is $\mathrm{cut}(s) = \tfrac12 \sum_{i<j} w_{ij}(1 - s_i s_j)$. With couplings $J = -W$, maximising the cut is minimising the Ising energy $-\tfrac12 s^\top J s$ \citep{lucas2014ising}.
+
+\paragraph{Discrete SB.} Following \citet{goto2021sb}, each replica carries positions $x \in [-1,1]^n$ and momenta $y \in \mathbb{R}^n$ and is integrated by symplectic Euler steps
+\begin{align}
+y &\leftarrow y + \Delta t\,\bigl[-(a_0 - a(t))\,x + c_0\, J\,\mathrm{sgn}(x)\bigr], \\
+x &\leftarrow x + \Delta t\, a_0\, y,
+\end{align}
+followed by inelastic walls: where $|x_i| > 1$, $x_i$ is clipped to $\pm 1$ and $y_i$ set to $0$. The pump $a(t)$ rises linearly from $0$ to $a_0 = 1$ over $M$ steps, $c_0 = 0.5\sqrt{n-1}/\|J\|_F$ as in \citet{goto2021sb}, and $x, y$ start uniformly in $[-0.01, 0.01]$. The output of a replica is $\mathrm{sgn}(x)$.
+
+\paragraph{Engineering choices (ours, chosen on validation graphs only).}
+(i) \emph{Step-size cap.} The linearised update is unstable when $\Delta t^2 (a_0 + c_0\rho(W)) > 4$, with $\rho$ the spectral radius. For all-positive weights $\rho$ is close to the mean degree and the uniform mode diverges at the customary $\Delta t = 1.25$; we use $\Delta t = \min\bigl(1.25,\ 0.9\cdot 2/\sqrt{a_0 + c_0\rho}\bigr)$, with $\rho$ from 60 power iterations and a 2\% margin. (ii) \emph{Trajectory sampling.} In the last 30\% of the ramp the sign state of every replica is scored every 10 steps and the best state per replica is kept. (iii) \emph{Batching.} $R = 2^{\mathrm{round}(\log_2(10^6/n))}$ replicas, clipped to $[64, 2048]$ (256 for $n = 5000$, 64 for $n = 20000$), are integrated together with a sparse matrix product per step, and blocks of 10 steps are replayed as CUDA graphs.
+
+\paragraph{Tabu polish and restarts (published ingredients, our kernel).} Each round runs one SB batch, takes the 64 best replica states, and runs $2\times 10^4$ one-flip tabu moves on each \citep{glover1989tabu,kochenberger2013tabu}: the move is the non-tabu vertex with the largest gain, with aspiration for moves that give a new chain-best cut; the tenure of a chain is $t_{\min} + U\{0,\dots,t_{\mathrm{span}}\}$ with $t_{\min} = \max(3, 0.01n)$ and $t_{\mathrm{span}} = \max(1, 0.05n)$. The 16 best distinct tabu results form an elite pool. With probability 0.5 the next SB batch is a warm restart: $x_0 = 0.7\,e + 0.3\,u$ for a random elite $e$ and $u \sim U[-1,1]^n$, with the pump starting at $a = 0.5\,a_0$. The tabu search runs in a fused CUDA kernel with one warp per chain: gains, spins and tabu expiry times stay in global memory, the warp keeps the best eligible and the best overall key for each bucket of 64 vertices in shared memory, so that selecting a move scans $n/64$ bucket maxima, and after a flip only the buckets of the flipped vertex, its neighbours and the vertex whose tenure expires are refreshed. A self-test checks exact cut, gain and best-state tracking.
+
+\paragraph{Time budget.} The clock starts before the graph is copied to the GPU. The SB batch checks the deadline every 100 steps and is scored when the deadline passes; tabu runs in chunks and stops at the deadline. With 32{,}000-step ramps one SB batch takes 12--19\,s on the T4, so a 30\,s run performs a median of 2 rounds and its result comes essentially from one full anneal plus one polish (Table~\ref{tab:time}). We call the frozen configuration \ours.
+
+\section{Experimental setup}
+\label{sec:setup}
+
+\paragraph{Instances.} The 17 G-set instances G55--G81 (the numbers G68, G69, G71, G73--G76 and G78--G80 do not exist in the set) were downloaded from the Stanford copy \citep{gsetpage}. Table~\ref{tab:inst} gives their structure as read from the files: random graphs with mean degree 4.9--5.0 and weights $1$ or $\pm1$; two-dimensional toroidal grids with $\pm 1$ weights; graphs with mean degree 11.8 from the family usually called planar in the G-set literature; and G70, a very sparse random graph with $m = n - 1$. Best-known values (BKS) come from \citet{ma2017moh}, updated with \citet{goudet2024island} (G58, G59, G61, G62, G70), \citet{zick2026cosm} (G64), \citet{zick2025g81} (G72, G77, G81) and \citet{khan2025g63} (G63).
+
+\paragraph{Selection protocol.} Configurations were compared on eight synthetic graphs (random, toroidal and geometric graphs with $n$ = 5{,}000--14{,}000, built to resemble the G-set families; no G-set instance), 2 seeds $\times$ 30\,s per configuration, in four rounds covering 17 configurations. The score of a run is its cut divided by the best cut any run found on that graph; the configuration with the highest mean score over the four rounds (0.999192, Appendix~\ref{app:val}) was frozen as \ours{} before any test run. Ablations were run after the test and are used only for attribution, never for selection.
+
+\paragraph{Protocol deviation.} Before the four validation rounds, a one-seed pipeline check on G55--G81 ran the two configurations then frozen from an earlier small-graph validation (bSB with PyTorch tabu: mean gap 1.15\%; dSB with 4{,}000-step ramps: 0.66\%). The subsequent switch to dSB-seeded candidates may have been informed by this pilot. The ramp length, polish length and restart settings were chosen on validation graphs only.
+
+\paragraph{Baselines.} \emph{Run by us:} MQLib \citep{dunning2018mqlib} at commit 5854962 (unmodified, built with g++ 13.3), heuristics BURER2002 and HH, 16 seeds, one single-threaded run per core on an AWS c7a.4xlarge (AMD EPYC 9R14, 16 cores), 30\,s and (BURER2002 only) 300\,s per run, best cut verified. Because the 16-core instance costs more per hour than the GPU instance (USD 0.82 versus 0.53 on demand), we also report the best of the 16 MQLib seeds as an equal-cost view. \emph{Published, not re-run:} BLS \citep{benlic2013bls} (20 runs, Xeon E5440 2.83\,GHz; values from the authors' preprint, Table~2) and MOH \citep{ma2017moh} (20 runs, same CPU type, 2--4\,h limits; values from arXiv:1510.09156v1, Table~1). Their reported times are average times to reach the best cut of a run. The BLS average for G72 equals its G67 value, including the standard deviation, in the source table, so we treat it as a typographical error and exclude it.
+
+\paragraph{Hardware and software.} Our solver ran on AWS g4dn.xlarge instances (one NVIDIA T4, 16\,GB), Python 3.13, PyTorch 2.12.1 with CUDA 13.0, one process per instance. Reported times are wall clock.
+
+\paragraph{Statistics.} For each configuration we report the mean gap $100\,(\mathrm{BKS} - \mathrm{cut})/\mathrm{BKS}$ over the 17 instances and all seeds, and its standard deviation over seeds (the per-seed mean over the 17 instances, then the standard deviation of those means). Ablations are paired on (instance, seed).
+
+\section{Results}
+\label{sec:results}
+
+\begin{table}[t]
+\centering
+\caption{Mean gap to the best-known cut over G55--G81 (lower is better). MEASURED unless marked PUBLISHED. $\pm$ is the standard deviation over seeds of the 17-instance mean.}
+\label{tab:main}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+Method & Hardware & Time/run & Seeds & Mean gap (\%) \\
+\midrule
+MQLib HH \citep{dunning2018mqlib} & 1 CPU core & 30\,s & 16 & $1.946 \pm 0.039$ \\
+MQLib BURER2002 \citep{burer2002rank2} & 1 CPU core & 30\,s & 16 & $1.663 \pm 0.030$ \\
+MQLib BURER2002 & 1 CPU core & 300\,s & 16 & $1.468 \pm 0.027$ \\
+dSB, 4k-step ramps, no tabu & T4 & 30\,s & 10 & $0.656 \pm 0.008$ \\
+dSB, 32k-step ramps, no tabu & T4 & 30\,s & 5 & $0.485 \pm 0.009$ \\
+\ours{} (frozen) & T4 & 30\,s & 10 & $\mathbf{0.469 \pm 0.014}$ \\
+\ours{} (frozen) & T4 & 300\,s & 3 & $\mathbf{0.377 \pm 0.005}$ \\
+\midrule
+BLS average, PUBLISHED \citep{benlic2013bls} & Xeon E5440 & 786--20{,}422\,s & 20 runs & $0.273$ (16 inst.) \\
+MOH average, PUBLISHED \citep{ma2017moh} & Xeon E5440 & 990--14{,}214\,s & 20 runs & $0.252$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Against MQLib at equal wall clock.} Table~\ref{tab:main} and Figure~\ref{fig:gap} summarise the test. At 30\,s, \ours{} has a higher mean cut than BURER2002 on 16 of 17 instances, and its mean is higher than the best of BURER2002's 16 seeds on the same 16 instances; HH is weaker still. The exception is G70, where BURER2002 averages 9517.4 and \ours{} 9468.8 (300\,s: 9525.3 versus 9482.0). The plain dSB configuration with 4k-step ramps also wins 16 of 17 instances, so this part of the result is a property of dSB on a GPU, not of our additions.
+
+\paragraph{Against the published BLS and MOH averages.} These are the meaningful targets, but the comparison is not time matched: the published averages come from 20 runs whose average time to best is 786--20{,}422\,s (BLS) and 990--14{,}214\,s (MOH) on a 2008-era CPU core, while \ours{} uses 30 or 300\,s on a 2018-era GPU. Over the 16 instances with a BLS average, \ours{} averages a 0.456\% gap at 30\,s and 0.362\% at 300\,s, against 0.273\% for BLS and 0.253\% for MOH on the same instances. Per instance, the 30\,s mean beats the BLS average on 6 of 16 instances and the MOH average on 4 of 17; at 300\,s on 7 of 16 and 6 of 17 (Table~\ref{tab:inst}). No \ours{} run matched a best-known value; its best single cuts trail the BKS by 3 (G55) to 105 (G70).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_gap_per_instance.pdf}
+\caption{Gap to the best-known cut per instance (log scale). BLS and MOH are published averages over 20 runs whose reported average time to best is 26--680 times our 30\,s budget, on a different CPU; the BLS value for G72 is missing (see text).}
+\label{fig:gap}
+\end{figure}
+
+\paragraph{The comparison depends on graph structure.} Table~\ref{tab:fam} groups the instances by family. On the four random graphs (G55, G56, G60, G61), the 30\,s mean of \ours{} exceeds the BLS average on all four and the MOH average on three; at 300\,s it exceeds both on all four, while using 4--40\% of the time BLS needed on average to reach its best cut. On the family labelled planar the 300\,s means are better than both published averages as a family mean (0.180\% versus 0.245\% and 0.243\%), but per instance the picture is mixed (better than MOH on G58 and G64, worse on G59 and G63). On the eight toroidal $\pm 1$ grids, the classical heuristics are clearly better: 0.208--0.227\% against 0.521\% for \ours{} at 300\,s, and our gap grows with $n$ (0.29\% on G57 to 0.66\% on G81 at 300\,s). On G70 both BLS and MOH reach about 0.70\%, \ours{} 1.18\%, and even BURER2002 at 30\,s (0.81\%) beats it. G70 is also where longer ramps help most (Section~\ref{sec:ablation}), which suggests that dSB's mean-field dynamics struggle on graphs whose vertices mostly have degree 1--3.
+
+\begin{table}[t]
+\centering
+\caption{Mean gap (\%) by instance family. MEASURED for our runs and MQLib, PUBLISHED for BLS and MOH. The BLS toroidal mean excludes G72.}
+\label{tab:fam}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lrrrrrr}
+\toprule
+Family (instances) & BURER2002 30\,s & dSB-4k 30\,s & \ours{} 30\,s & \ours{} 300\,s & BLS avg & MOH avg \\
+\midrule
+random (G55, G56, G60, G61) & 0.804 & 0.208 & 0.149 & \textbf{0.088} & 0.306 & 0.198 \\
+planar-type (G58, G59, G63, G64) & 1.931 & 0.427 & 0.299 & \textbf{0.180} & 0.245 & 0.243 \\
+toroidal $\pm1$ (8 instances) & 2.065 & 0.829 & 0.609 & 0.521 & \textbf{0.208} & 0.227 \\
+sparse random (G70) & 0.809 & 1.978 & 1.315 & 1.178 & 0.708 & \textbf{0.700} \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Other GPU solvers (reference only).} GPU-SOIM \citep{gonul2025soim} reports single runs on an A100 of 10049 (G55), 13828 (G60), 8313 (G64) and 13254 (G81) in 2--23\,s; MiP-CRIM \citep{banerjee2026mipcrim} reports 10173 (G55) and 9531 (G70) on an L40S, with D-Wave values of 10259 and 9514 quoted in the same paper. Our 30\,s means are higher on G55, G60, G64 and G81 and lower on G70.
+
+\paragraph{Longer runs.} With 300\,s, the mean gap falls from 0.469\% to 0.377\% and the seed spread from 0.014 to 0.005\,pp. One-hour runs on G55 and G56 (one seed each; six further seeds per instance were planned but the spot instances were reclaimed) reached 10296 (BKS 10299) and 4015 (BKS 4017); the last improvements came at 118\,s and 1253\,s.
+
+\section{Ablations and analysis}
+\label{sec:ablation}
+
+\begin{table}[t]
+\centering
+\caption{Paired ablations of \ours{} at 30\,s on G55--G81. $\Delta$ is the change in mean gap when the component is removed (positive means the component helps), mean $\pm$ standard deviation over seeds. ``Pairs'' counts (instance, seed) pairs where the ablated solver is better / tied / worse.}
+\label{tab:abl}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{llrr}
+\toprule
+Change & Seeds & $\Delta$ gap (pp) & Pairs better / tied / worse \\
+\midrule
+remove tabu polish and warm restarts (dSB-32k alone) & 0--4 & $+0.015 \pm 0.013$ & 12 / 42 / 31 \\
+remove warm restarts only (cold SB batches) & 0--4 & $+0.007 \pm 0.013$ & 7 / 56 / 22 \\
+shorten ramps 32k $\to$ 4k (both without tabu) & 0--4 & $+0.168 \pm 0.008$ & 6 / 3 / 76 \\
+all three changes (dSB-4k alone vs.\ \ours) & 0--9 & $+0.186 \pm 0.009$ & 8 / 1 / 161 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Ramp length dominates.} Table~\ref{tab:abl} attributes the 0.186\,pp difference between plain dSB with 4k-step ramps and \ours{}: about 0.168\,pp comes from the longer ramp alone, and the tabu polish and restarts together contribute 0.015\,pp, of which restarts are 0.007\,pp. Both small terms are within about one seed standard deviation, and most pairs are ties. The 4k configuration runs a median of 15 SB batches in 30\,s and keeps the best, the 32k configuration one or two (Table~\ref{tab:time}): one to three slow anneals beat the best of about fifteen fast ones on 76 of 85 pairs. On G70 the ramp change is worth 63.6 cut units on average, the most of any instance.
+
+\paragraph{The validation trend had not saturated.} On the synthetic graphs the mean deficit to the reference cut fell from 0.152\% (4k) to 0.108\% (8k), 0.090\% (16k) and 0.081\% (32k) with the same polish (Figure~\ref{fig:ramp}). 32k was the longest ramp tested, so the selected value lies on the edge of the searched grid; longer ramps were not tried because a 64k ramp would exceed the 30\,s budget at $n = 20{,}000$.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_ramp_validation.pdf}
+\caption{Validation (synthetic graphs): mean deficit to the per-graph reference cut against ramp length, same tabu polish; bars show the range over seeds.}
+\label{fig:ramp}
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}
+\centering
+\includegraphics[width=\linewidth]{figures/fig_anytime.pdf}
+\caption{Test: mean best-so-far gap over the 17 instances and all seeds, drawn from the first time every run has a result.}
+\label{fig:anytime}
+\end{minipage}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Time structure of the 30\,s runs (medians over 170 runs each).}
+\label{tab:time}
+\begin{tabular}{lrrr}
+\toprule
+Configuration & SB batches & First result (s) & Last improvement (s) \\
+\midrule
+dSB-4k alone & 15 & 2.1 & 13.0 \\
+\ours{} & 2 & 16.8 & 18.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Amplitude-guided tabu (negative).} We tested one idea of our own: use the SB trajectory to decide which spins the tabu search may move. A spin is unsettled if its sign changed during the last 10\% of the ramp or it ended off the wall ($|x_i| < 1$); unsettled spins and their neighbours stay free and all others are frozen. In the first validation round the settledness window covered the last 30\% of the ramp and nothing was frozen (24 pairs: 0 better, 23 tied, 1 worse). In the second round the free fraction averaged 35\% (16--63\%) and the result was 2 better, 42 tied and 4 worse out of 48 pairs (mean $-0.21$ cut units), across two budget splits between SB and tabu. The likely reason is the same as in Table~\ref{tab:abl}: in a 30\,s run the polish has little left to improve, so restricting it changes almost nothing. The variant was not taken to the test set. Related prior ideas fix variables from elite solutions (backbone-guided tabu, \citet{wang2013backbone}) or feed tabu memory back into SB \citep{tao2026tesb}.
+
+\paragraph{Kernel throughput.} On the T4 the fused tabu kernel runs $1.2$--$2.2\times 10^5$ moves per second per chain on three synthetic graphs ($n$ = 5{,}000--14{,}000), 20--67 times the PyTorch reference implementation, with exact cut, gain and best-state tracking in the self-test. Given the ablation, this speed matters less for the final result than the SB integrator.
+
+\section{Discussion and limitations}
+
+\paragraph{What the result means.} Within 30\,s on a single inexpensive GPU, long-ramp dSB lands within 0.1--0.5\% of the best-known cuts of all G55--G81 instances except G70, and on random graphs its averages exceed the published averages of BLS and MOH. On toroidal spin glasses and on G70 it does not, and more time narrows the gap only slowly (0.609\% to 0.521\% on the toroidal family from 30\,s to 300\,s). Claims that SB-type hardware ``beats classical heuristics'' on the G-set therefore depend on which instances are counted.
+
+\paragraph{Limitations.}
+(1) The comparison with BLS and MOH is not time or hardware matched: we did not run BLS or MOH ourselves, and their numbers come from preprint tables that we could not check against the final published versions. (2) The pilot run described in Section~\ref{sec:setup} touched the test instances before the final selection. (3) The selected ramp length lies at the edge of the searched grid. (4) The 300\,s and record runs have few seeds (3 and 1). (5) Our solver uses one GPU while each MQLib run uses one CPU core; the best-of-16 view addresses cost, not algorithmic efficiency. (6) The step-size cap, sampling and batching are engineering choices; we did not ablate them separately on the test set. (7) All results are for unweighted and $\pm 1$-weighted graphs with $n \le 20{,}000$.
+
+\section{Conclusion}
+
+A clean-protocol measurement of discrete simulated bifurcation on the 17 large G-set instances shows a 0.469\% mean gap at 30\,s and 0.377\% at 300\,s on one T4 GPU, well ahead of MQLib's BURER2002 at equal wall clock and ahead of published BLS and MOH averages on random graphs, but behind them on toroidal spin glasses and on G70. Almost all of the gain over a standard dSB setting comes from annealing longer, not from the local search around it. A time- and hardware-matched comparison with BLS and MOH, and ramps longer than 32{,}000 steps on graphs where they fit the budget, are the obvious next measurements (about USD 5--10 of GPU time).
+
+\section*{Data and code availability}
+Code, configurations and every run record are in the repository branch \texttt{research/npu-ising}. The G-set files come from \url{https://web.stanford.edu/~yyye/yyye/Gset/}. Table~\ref{tab:main}, Table~\ref{tab:fam}, Table~\ref{tab:abl}, Table~\ref{tab:time}, Table~\ref{tab:inst} and all figures are produced by \texttt{paper/scripts/analysis.py} from the committed files under \texttt{results/aws/}; \texttt{paper/REPRODUCE.md} maps each table to its run identifiers and gives the commands to re-run the solver. Published baseline values are in \nolinkurl{results/gset_published/published_gset_55_81.json}. The cloud runs for this paper cost an estimated USD 6.5 (Appendix~\ref{app:cost}).
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+
+\section{Per-instance results}
+\label{app:inst}
+
+\begin{table}[h]
+\centering
+\caption{Mean best cut per instance. Ours: mean $\pm$ standard deviation over seeds [best]. BLS and MOH: PUBLISHED averages over 20 runs, with the reported average time to best in seconds.}
+\label{tab:inst}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{lllrrrrrrr}
+\toprule
+Inst. & Family & $n$ / $m$ & BKS & BURER2002 30\,s & dSB-4k 30\,s & \ours{} 30\,s & \ours{} 300\,s & BLS avg (t) & MOH avg (t) \\
+\midrule
+G55 & random, 1 & 5000 / 12498 & 10299 & 10256.2 & 10285.1 & 10288.4 $\pm$ 2.4 [10293] & 10292.3 $\pm$ 3.2 [10296] & 10282.4 (842) & 10283.4 (1230) \\
+G56 & random, $\pm$1 & 5000 / 12498 & 4017 & 3974.2 & 4009.6 & 4012.0 $\pm$ 1.4 [4014] & 4014.3 $\pm$ 0.6 [4015] & 3998.7 (786) & 4007.5 (990) \\
+G57 & torus, $\pm$1 & 5000 / 10000 & 3494 & 3429.1 & 3472.8 & 3480.2 $\pm$ 2.0 [3484] & 3484.0 $\pm$ 0.0 [3484] & 3488.6 (1440) & 3486.8 (1528) \\
+G58 & planar-type, 1 & 5000 / 29570 & 19294 & 19094.2 & 19240.0 & 19260.2 $\pm$ 7.1 [19271] & 19276.3 $\pm$ 1.5 [19278] & 19255.9 (1354) & 19275.4 (1522) \\
+G59 & planar-type, $\pm$1 & 5000 / 29570 & 6088 & 5920.3 & 6055.5 & 6064.9 $\pm$ 5.6 [6073] & 6074.0 $\pm$ 1.0 [6075] & 6067.9 (2485) & 6077.2 (2499) \\
+G60 & random, 1 & 7000 / 17148 & 14190 & 14115.4 & 14164.3 & 14167.6 $\pm$ 2.3 [14172] & 14173.3 $\pm$ 3.1 [14176] & 14166.8 (2822) & 14173.0 (2945) \\
+G61 & random, $\pm$1 & 7000 / 17148 & 5799 & 5728.8 & 5779.8 & 5786.7 $\pm$ 3.5 [5792] & 5793.0 $\pm$ 1.0 [5794] & 5773.4 (7420) & 5782.7 (6603) \\
+G62 & torus, $\pm$1 & 7000 / 14000 & 4872 & 4775.1 & 4835.8 & 4846.2 $\pm$ 3.0 [4854] & 4849.3 $\pm$ 2.3 [4852] & 4863.8 (5465) & 4851.7 (5569) \\
+G63 & planar-type, 1 & 7000 / 41459 & 27047 & 26766.3 & 26963.7 & 26998.1 $\pm$ 6.7 [27009] & 27018.3 $\pm$ 3.1 [27021] & 26980.7 (6318) & 27019.2 (6492) \\
+G64 & planar-type, $\pm$1 & 7000 / 41459 & 8753 & 8499.6 & 8701.7 & 8712.6 $\pm$ 6.7 [8721] & 8727.3 $\pm$ 7.5 [8736] & 8735.0 (4090) & 8700.9 (4011) \\
+G65 & torus, $\pm$1 & 8000 / 16000 & 5562 & 5451.2 & 5519.2 & 5532.0 $\pm$ 2.1 [5536] & 5536.0 $\pm$ 2.0 [5538] & 5551.2 (4316) & 5554.4 (4710) \\
+G66 & torus, $\pm$1 & 9000 / 18000 & 6364 & 6222.4 & 6307.6 & 6322.8 $\pm$ 4.1 [6332] & 6329.3 $\pm$ 1.2 [6330] & 6350.2 (6171) & 6354.5 (6062) \\
+G67 & torus, $\pm$1 & 10000 / 20000 & 6950 & 6817.2 & 6891.2 & 6904.4 $\pm$ 3.0 [6910] & 6911.3 $\pm$ 2.3 [6914] & 6935.3 (3373) & 6936.5 (14214) \\
+G70 & sparse random, 1 & 10000 / 9999 & 9595 & 9517.4 & 9405.2 & 9468.8 $\pm$ 6.4 [9484] & 9482.0 $\pm$ 7.0 [9490] & 9527.1 (11365) & 9527.8 (6364) \\
+G72 & torus, $\pm$1 & 10000 / 20000 & 7008 & 6851.5 & 6943.8 & 6959.8 $\pm$ 2.6 [6966] & 6964.7 $\pm$ 3.1 [6968] & n/a (12563) & 6991.5 (6587) \\
+G77 & torus, $\pm$1 & 14000 / 28000 & 9940 & 9732.1 & 9852.2 & 9874.6 $\pm$ 3.5 [9880] & 9884.0 $\pm$ 4.0 [9888] & 9916.1 (9226) & 9920.0 (9864) \\
+G81 & torus, $\pm$1 & 20000 / 40000 & 14060 & 13747.6 & 13922.4 & 13953.4 $\pm$ 5.0 [13962] & 13966.7 $\pm$ 5.0 [13972] & 14021.7 (20422) & 14020.3 (10422) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Validation rounds}
+\label{app:val}
+
+Mean normalised score over the eight synthetic graphs (two seeds, 30\,s), with a common per-graph reference across all four rounds. Selected: dSB 32k + CUDA tabu (64 chains, $2\times10^4$ moves per round), 0.999192. Next: dSB 16k with $5\times10^3$ moves (0.999135), dSB 16k with $2\times10^4$ moves (0.999099), dSB 8k (0.998921), dSB 4k variants (0.998264--0.998502), dSB 4k with cold restarts (0.998198), dSB 4k alone (0.997824), bSB-seeded variants (0.992439--0.994426). All values: \texttt{paper/generated/numbers.json}, key \texttt{validation\_combined}.
+
+\section{Hyperparameters of the frozen configuration}
+
+dSB: $a_0 = 1$, linear pump over $M = 32{,}000$ steps, $\Delta t = \min(1.25, 0.9\cdot 2/\sqrt{a_0 + c_0\rho})$, $c_0 = 0.5\sqrt{n-1}/\|J\|_F$, sampling every 10 steps in the last 30\% of the ramp, replicas $2^{\mathrm{round}(\log_2(10^6/n))}$, clipped to the range 64 to 2048. Tabu: 64 chains, $2\times10^4$ moves per round, $t_{\min} = \max(3, \lfloor 0.01n \rfloor)$, $t_{\mathrm{span}} = \max(1, \lfloor 0.05n \rfloor)$, aspiration, hash tie-breaking. Elite pool 16, warm-restart probability 0.5, noise 0.3, pump offset 0.5. Name in code: \nolinkurl{sbts_final2}, defined as \nolinkurl{sbts_cu_dsb32k_64_2e4} in \nolinkurl{ising_gpu/configs.py}.
+
+\section{Compute cost}
+\label{app:cost}
+
+From the launcher ledger with recorded spot prices and on-demand list prices, plus five minutes of boot time per run: G-set solver runs (validation, test, ablations, amplitude-guided validation, record attempts; 22 runs, 15.5 instance-hours) USD 5.90; MQLib baselines (4 runs, 1.8 instance-hours) USD 0.61. Script: \texttt{benchmarks/aws\_spend.py}; table: \texttt{results/ledger/spend\_summary/spend.md}. These are estimates, not billed amounts.
+
+\end{document}
