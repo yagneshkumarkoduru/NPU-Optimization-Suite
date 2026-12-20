@@ -73,8 +73,8 @@ $$\min_{\gamma, \beta} \langle \psi(\gamma, \beta) | \hat{\mathcal{H}}_P | \psi(
 ## 3. Empirical Results & Publication Visualizations
 
 <p align="center">
-  <img src="outputs/fig_simulated_bifurcation_convergence.png" alt="Simulated Bifurcation Convergence" width="48%" />
-  <img src="outputs/fig_qaoa_energy_landscape_surface.png" alt="QAOA Energy Landscape Surface" width="48%" />
+  <img src="outputs/fig_simulated_bifurcation_convergence.png" alt="Line plot of continuous oscillator states for several spins over 400 ballistic simulated bifurcation steps. All states start near zero, separate, and most saturate at +1 or -1 within about 100 to 230 steps; a few trajectories later flip or move away from the bounds near the end of the run." width="48%" />
+  <img src="outputs/fig_qaoa_energy_landscape_surface.png" alt="Filled contour map of the QAOA p=1 energy expectation for 12 spins over problem angle gamma (0 to pi) and mixer angle beta (0 to pi/2). A deep minimum near gamma 0.2 and beta 1.2 is marked as the global minimum (gamma 0.19, beta 1.19); a high-energy maximum lies near gamma 0.25 and beta 0.4. A white path shows the COBYLA optimizer moving from about (0.3, 1.0) to the minimum." width="48%" />
 </p>
 
 ### Solver Cost Comparison (synthetic scheduling benchmark; costs and feasibility from `outputs/metrics.txt` / `outputs/explanations.txt`):
