@@ -28,3 +28,11 @@ results/cloud_shd_*/shd_console.log
 cloud/iam/
 results/hardware_validation/**/proj/
 
+
+# LaTeX build artifacts
+paper/*.aux
+paper/*.log
+paper/*.bbl
+paper/*.blg
+paper/*.out
+paper/build_*.log

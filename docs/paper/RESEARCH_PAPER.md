@@ -1,3 +1,5 @@
+> **Superseded draft (2026-09), kept for history.** Its claims concern analytical models on synthetic workloads and are not the current results. The words "quantum" and "breakthrough" in it are wrong: simulated bifurcation is a classical heuristic, and the numbers are model outputs. Current, measured results and their protocols are in `EVIDENCE.md`; the current preprint is `paper/` (G-set simulated bifurcation).
+
 # A Unified Hardware-Aware Compiler Framework for Domain-Specific NPUs: Bridging Polyhedral Loop Fusion, Asynchronous Memory Hiding, and Ballistic Simulated Bifurcation (a classical, quantum-inspired heuristic)
 
 **Author:** Koduru Yagnesh Kumar  

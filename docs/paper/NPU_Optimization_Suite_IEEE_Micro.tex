@@ -1,3 +1,5 @@
+% Superseded draft (2026-09), kept for history. Not the current results: simulated bifurcation is a classical
+% heuristic (not quantum), and the numbers are analytical-model outputs. Current results: EVIDENCE.md; preprint: paper/.
 ﻿\documentclass[journal]{IEEEtran}
 \usepackage{amsmath,amsfonts,amssymb,amsthm}
 \usepackage{graphicx}
@@ -10,7 +12,7 @@
 
 \begin{document}
 
-\title{A Unified Hardware-Aware Compiler Framework for Domain-Specific NPUs: Bridging Polyhedral Loop Fusion, Asynchronous Memory Hiding, and Ballistic Quantum Bifurcation}
+\title{A Unified Hardware-Aware Compiler Framework for Domain-Specific NPUs: Bridging Polyhedral Loop Fusion, Asynchronous Memory Hiding, and Ballistic Simulated Bifurcation (superseded draft)}
 
 \author{Koduru~Yagnesh~Kumar%
 \thanks{Koduru Yagnesh Kumar is an independent researcher (email: yagneshkumarkoduru@gmail.com).}}
@@ -35,7 +37,7 @@ Neural Processing Units (NPUs), Polyhedral Loop Fusion, Asynchronous Double-Buff
 \section{Introduction}
 Modern deep neural networks require trillions of multiply-accumulate operations per frame. On domain-specific edge NPUs, the physical energy required to fetch weights and activations from off-chip DRAM dominates total system power by up to $100\times$ compared to on-chip arithmetic computation. While domain-specific compilers such as Apache TVM and XLA provide loop tiling primitives, they fail to co-optimize loop structures with physical asynchronous DMA engines and combinatorial scheduling.
 
-To resolve this limitation, we present the \textbf{NPU Optimization Suite}, consolidating memory hierarchy scheduling, polyhedral operator fusion, and quantum bifurcation solvers into a single unified platform.
+To resolve this limitation, we present the \textbf{NPU Optimization Suite}, consolidating memory hierarchy scheduling, polyhedral operator fusion, and simulated bifurcation solvers into a single unified platform.
 
 \section{Methodology & Unified Subsystems}
 \subsection{Subsystem 1: Polyhedral Loop Fusion & In-Register Streaming}
@@ -79,7 +81,7 @@ The solver comparison is against the repository's own measured simulated-anneali
 As NPUs scale to multi-chiplet topologies, inter-die Universal Chiplet Interconnect Express (UCIe) latency creates non-uniform memory access bottlenecks. Our compiler pass integrates affinity-aware partitioning: an exhaustive Quadratic Assignment search over all $4! = 24$ die mappings certifies an optimal placement that cuts D2D hop costs from 3200 to 1990~MB-hops (37.81\% relief) and D2D interconnect energy from 12{,}800 to 7960~$\mu$J at a 0.5~pJ/bit link model. Furthermore, for LLM speculative generation, our in-register tree verification pass fuses acceptance testing into on-chip scratchpad SRAM, achieving a 4.79$\times$ average latency speedup over conventional autoregressive decoding (1.91$\times$ end-to-end acceleration on the standalone chiplet engine parameters).
 
 \section{Conclusion}
-The NPU Optimization Suite establishes that bridging polyhedral loop transformation, asynchronous DMA double-buffering, and ballistic quantum bifurcation into a single unified compiler flow resolves the fragmentation of traditional compilation pipelines, achieving verified breakthroughs across energy, throughput, and memory efficiency.
+The NPU Optimization Suite establishes that bridging polyhedral loop transformation, asynchronous DMA double-buffering, and ballistic simulated bifurcation into a single compiler flow is explored here with analytical models; the gains reported are model outputs, not measurements.
 
 \bibliographystyle{IEEEtran}
 \begin{thebibliography}{99}

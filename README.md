@@ -1,18 +1,27 @@
-# NPU Optimization Suite: Unified Hardware-Aware Compiler for Domain-Specific Neural Accelerators
+# NPU Optimization Suite
 
 [![CI](https://github.com/yagneshkumarkoduru/NPU-Optimization-Suite/actions/workflows/ci.yml/badge.svg)](https://github.com/yagneshkumarkoduru/NPU-Optimization-Suite/actions)
-[![Target](https://img.shields.io/badge/Target-Heterogeneous%20NPUs%20%26%202.5D%20Chiplets-blue.svg)](#2-implementation-architecture)
-[![Polyhedral Tiling](https://img.shields.io/badge/Component-Polyhedral%20Loop%20Tiling-059669.svg)](implementations/v1_polyhedral_loop_tiling/)
-[![Roofline DMA](https://img.shields.io/badge/Component-Roofline%20DMA%20Double--Buffering-d97706.svg)](implementations/v2_roofline_dma_double_buffering/)
-[![UCIe Chiplet](https://img.shields.io/badge/Component-UCIe%20Chiplet%20%26%20Speculative%20Decoding-512bd4.svg)](implementations/v3_ucie_chiplet_speculative_decoding/)
-[![Theory](https://img.shields.io/badge/Theory-Polyhedral%20%26%20Chiplet%20Proofs-0284c7.svg)](docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md)
-[![Paper](https://img.shields.io/badge/Manuscript-IEEE%20Micro%20%2F%20ACM%20TOCS-7c3aed.svg)](docs/paper/RESEARCH_PAPER.md)
+[![Paper](https://img.shields.io/badge/Preprint-G--set%20simulated%20bifurcation-7c3aed.svg)](paper/PAPER.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**Author:** [Koduru Yagnesh Kumar](https://github.com/yagneshkumarkoduru)  
-**Independent Research**  
-**Domain:** NPU Architecture, Hardware-Aware Compilers, Polyhedral Geometry, Chiplet Interconnects  
-**Target Architecture:** Multi-level SRAM/DRAM Domain-Specific Neural Processing Units & 2.5D/3D Chiplet Systems  
+**Author:** Yagnesh Kumar Koduru, Independent Researcher
+
+This repository holds three lines of work on optimisation for neural-network hardware. Their status as of
+2026-12-21 (full evidence, protocols and negatives in [`EVIDENCE.md`](EVIDENCE.md)):
+
+| Line | Main result | Label | Status |
+|---|---|---|---|
+| **G-set Max-Cut with GPU simulated bifurcation** (`ising_gpu/`) - the paper | Frozen dSB-32k + CUDA tabu on one T4: mean gap to best-known **0.469% +/- 0.014** (G55-G81, 10 seeds x 30 s) and **0.377% +/- 0.005** (3 seeds x 300 s); MQLib BURER2002 at the same 30 s: 1.663% +/- 0.030 (16/17 instances to us). Behind the published BLS / MOH averages overall (0.273% / 0.252%); ahead of them only on the random-graph family. No best-known value reached. Ablation: almost all of the gain over standard dSB comes from longer annealing ramps (0.168 +/- 0.008 pp), not from the tabu polish (0.015 +/- 0.013 pp). | MEASURED (BLS/MOH PUBLISHED) | Preprint: [`paper/`](paper/) ([`PAPER.md`](paper/PAPER.md), [`REPRODUCE.md`](paper/REPRODUCE.md)) |
+| **Analytic TVM scheduler vs tuned MetaSchedule** (`compiler_tvm/`) | Held-out set 3 (7 tasks): analytic v3 runs at **0.991x** the speed of MetaSchedule-2000 schedules (geomean, 2/7 wins, worst 0.910x) with about 39x less tuning time; v1/v2 reach only 0.78x / 0.76x there. Tuned MetaSchedule is not beaten. | MEASURED | Engineering result; kept in EVIDENCE.md |
+| **Ising formulation of two-die operator partitioning** (`ising_link/`) | SB reaches the CP-SAT optimum on BERT-base and ResNet-50, but CP-SAT is exact in under 0.03 s | MODEL traffic, MEASURED time | Negative for speed; kept in EVIDENCE.md |
+
+Novelty, stated plainly: none of these is a new algorithm. Discrete SB (Goto et al., Sci. Adv. 2021), SB with tabu
+search (TESB, Commun. Phys. 2026), tabu search for Max-Cut and analytic blocking models (Low et al., TOMS 2016;
+Roller, OSDI 2022) are published. What is ours is the clean-protocol measurement, the ablations, and the GPU / TVM
+engineering.
+
+The sections below describe the earlier analytical-model components (polyhedral tiling, roofline double-buffering,
+chiplet placement). Their numbers are MODEL outputs on synthetic or layer-shape workloads, not hardware measurements.
 
 ---
 
@@ -99,10 +108,9 @@ The suite provides three implementation targets detailed in [`docs/IMPLEMENTATIO
   - Pytest suite covering SRAM feasibility, roofline bounds, QAP optimality, and solver convergence.
 
 - [**`docs/`**](docs/):
-  - [`docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md`](docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md): Mathematical derivations.
+  - [`docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md`](docs/POLYHEDRAL_AND_CHIPLET_COMPILER_THEORY.md): derivations of the analytical models.
   - [`docs/IMPLEMENTATION_VERSIONS.md`](docs/IMPLEMENTATION_VERSIONS.md): Implementation matrix and comparisons.
-  - [`docs/paper/RESEARCH_PAPER.md`](docs/paper/RESEARCH_PAPER.md): Full journal publication manuscript.
-  - [`docs/paper/NPU_Optimization_Suite_IEEE_Micro.tex`](docs/paper/NPU_Optimization_Suite_IEEE_Micro.tex): Complete LaTeX manuscript.
+  - [`docs/paper/RESEARCH_PAPER.md`](docs/paper/RESEARCH_PAPER.md), [`docs/paper/NPU_Optimization_Suite_IEEE_Micro.tex`](docs/paper/NPU_Optimization_Suite_IEEE_Micro.tex): superseded 2026-09 drafts about the analytical models, kept for history; the current preprint is [`paper/`](paper/).
 
 ---
 
@@ -186,7 +194,7 @@ Full polyhedral tile search (all integer tile sizes, step 8, DRAM-traffic minimi
 | strided-access 2048x128x96 | 31.36x | **35.32x** | **+12.61%** |
 | attention decode 8x64 | 14.67x | 10.15x | -30.77% (greedy wins) |
 | attention decode 12x80 | 16.00x | 10.93x | -31.67% (greedy wins) |
-| 1024^3 control (pow2) | 73.29x | **99.94x** | **+36.36%** |
+| 1024^3 control (pow2) | 73.29x | 99.94x (closed form; 97.7x with exact edge-tile counting, see EVIDENCE.md) | +36.36% (closed form) |
 
 **Irregular workloads (non-pow2 GEMM + irregular loop nests): +19.20% mean advantage** over greedy pow2. Target of >= +10% on irregular workloads: MET.
 
@@ -196,16 +204,16 @@ Honest scope: on small non-square attention decode shapes (M=8, M=12), greedy po
 
 ## 6. Author & Citation
 
-**Koduru Yagnesh Kumar**  
+**Yagnesh Kumar Koduru**  
 GitHub: [@yagneshkumarkoduru](https://github.com/yagneshkumarkoduru)  
 Portfolio: [yagneshkumarkoduru.vercel.app](https://yagneshkumarkoduru.vercel.app/)  
 
 ```bibtex
 @misc{koduru2026npu,
   author = {Koduru, Yagnesh Kumar},
-  title  = {NPU Optimization Suite: Unified Hardware-Aware Compiler for Domain-Specific Neural Accelerators},
+  title  = {Anneal Longer, Not More Often: Discrete Simulated Bifurcation on the Large G-set Max-Cut Instances under a Clean Selection Protocol},
   year   = {2026},
-  note   = {Research manuscript draft; not peer reviewed},
+  note   = {Preprint, not peer reviewed},
   url    = {https://github.com/yagneshkumarkoduru/NPU-Optimization-Suite}
 }
 ```

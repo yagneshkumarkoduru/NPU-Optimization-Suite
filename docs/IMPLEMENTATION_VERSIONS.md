@@ -26,7 +26,7 @@ All quantitative figures are computed by the respective engines (verification da
 
 ### Key Microarchitectural Characteristics
 - **Affine Tiling Engine**: Formulates loop nests as convex polyhedra and derives optimal tile factors $(T_i=64, T_j=128, T_k=128)$ bounded by the $64\text{ KB}$ L1 scratchpad limit under the mixed-precision footprint model (INT8 A/B operands at 1 byte, INT32 accumulator at 4 bytes; computed footprint $56.0\text{ KB}$).
-- **TVM-TIR Synthesis**: Emits production-grade TVM Tensor IR primed for NPU matrix acceleration with pipelined barriers.
+- **TVM-TIR Synthesis**: Emits TVM Tensor IR primed for NPU matrix acceleration with pipelined barriers.
 - **Execution**:
   ```bash
   python implementations/v1_polyhedral_loop_tiling/polyhedral_tiling_engine.py

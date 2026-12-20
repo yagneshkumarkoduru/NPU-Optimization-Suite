@@ -1,6 +1,6 @@
 # EVIDENCE.md - NPU-Optimization-Suite
 
-Verified: 2026-09-10, including live re-runs of all engines on this date after the traceability fixes below.
+Verified: 2026-09-10, including live re-runs of all engines on this date after the traceability fixes below. Latest update: 2026-12-21 (see the last section: all stored runs collected, corrections, paper in `paper/`).
 Classes: BENCHMARK = Python scheduler/model benchmark on synthetic workloads; MODEL = analytical computation; MEASURED = wall-clock timing on a CPU-hosted reference implementation (varies run to run).
 
 ## Verified from live runs 2026-09-10 (safe to use)
@@ -289,7 +289,7 @@ tabu polish (`ising_gpu/tabu_cuda.py`, one warp per chain, bucket maxima, 64 cha
 g4dn.xlarge (T4). MQLib (published code, commit 5854962, unmodified): one single-threaded
 run per core on a c7a.4xlarge, 16 seeds; "best of 16" is the equal-dollar view.
 The CUDA tabu self-test (`benchmarks/check_tabu_cuda.py`) passes exact cut, gain and best-state
-checks and runs 1.4e5-2.2e5 moves/s per chain (35-65x the PyTorch tabu).
+checks and runs 1.2e5-2.2e5 moves/s per chain (20-67x the PyTorch tabu over three self-test runs; corrected 2026-12-21 from "1.4e5-2.2e5, 35-65x").
 
 | Budget | Ours mean gap to BKS | MQLib BURER2002 mean gap | Ours mean > BURER2002 best of 16 | Ours vs HH |
 |---|---|---|---|---|
@@ -355,15 +355,140 @@ re-tuned combinations of published methods, and are labelled that way from now o
 
 Ablations that say where each gain comes from:
 - G-set (test, 30 s): plain long dSB `sb_final` gives 0.66% mean gap; adding the published tabu
-  polish and warm restarts gives 0.47%. Component ablations on the test set (no tabu at the same
-  32k ramp; no warm restarts) are in `results/aws/*-npu-gset/ablation30/` once run. On the
+  polish and warm restarts gives 0.47%. Component ablations on the test set (2026-12-21 update): almost all of
+  that difference is the longer ramp (dSB 4k -> 32k without tabu: 0.168 +/- 0.008 pp); tabu + restarts add
+  0.015 +/- 0.013 pp and restarts alone 0.007 +/- 0.013 pp (see the 2026-12-21 section). On the
   synthetic validation set, warm restarts were worth +0.0003 in score (0.998483 vs 0.998198 cold).
 - Compiler: v1 -> v2 (padding fused into the parallel tile, unroll measured) moves the held-out
   geomean from 0.930x to 0.978x of MetaSchedule-2000. The analytic model itself is ablated by
   `v3rand` (same template, padding, packing and trial rules, random candidates and random visit
-  order), run `20261202-114926-npu-tvm`.
+  order), run `20261202-114926-npu-tvm`: random candidates are 1.054x slower (geomean, 14 tasks x 3 seeds).
 - Ising link: SB reaches the CP-SAT optimum on BERT-base and ResNet-50 (3/3 seeds) and is feasible
   on 1/3 seeds on ViT-B; contiguous pipeline split is 1.8x worse on ResNet-50 (1.81 vs 1.00 MB),
   Kernighan-Lin worse on all three. CP-SAT solves all three instances to optimality in under 0.03 s,
   so the Ising engine adds nothing on these sizes. MODEL traffic, MEASURED times,
   `results/aws/20261202-110941-npu-link/partition.json`.
+
+## 2026-12-21: collection of all stored runs, corrections, and the paper
+
+Read-only pass over S3 (`research/npu-{gset,tvm,mqlib,link}/`, `research/ledger/`); no new compute. Every
+run with outputs is now in `results/aws/<run-id>/` (small files only: MetaSchedule tuning databases, TVM logs
+and pip freezes are left in S3, as for the earlier runs). The 44 ledger records are copied unchanged to
+`results/ledger/`. S3 folders with only `entry.sh` and `code.tgz` were uploads that were never launched
+(no ledger record).
+
+### Newly collected (finished after the 2026-12-02 write-up)
+
+| Run | What | Outcome |
+|---|---|---|
+| 20261202-110041-npu-gset | G55 record attempt, 7 x 1 h planned (spot) | spot-interrupted during seed 1; seed 0: 10296 vs BKS 10299, no record |
+| 20261202-110105-npu-gset | G56 record attempt, 7 x 1 h planned (spot) | spot-interrupted during seed 1; seed 0: 4015 vs BKS 4017, no record |
+| 20261202-123306-npu-gset | amplitude-guided tabu, validation round 2 (synthetic graphs) | negative: 2 better / 42 tied / 4 worse of 48 pairs; free fraction 16-63% (mean 35%) |
+| 20261202-112320/112342/112403-npu-tvm | held-out task set 3: MetaSchedule 2000 trials x 3 seeds vs analytic v1, v2, v3 | 8 of 9 tasks complete; shard C was spot-interrupted before the final re-measurement of r18_ds_1x1s2 |
+| 20261202-112424-npu-tvm | sets 1+2: analytic v2 and v3 re-measured next to the stored MetaSchedule best schedules | see below (not a held-out evaluation for v3) |
+
+### G-set: what the ablations say (MEASURED, `benchmarks/gset_seed_spread.py`, `paper/scripts/analysis.py`)
+
+| Configuration (30 s unless noted) | Seeds | Mean gap to BKS | Std over seeds |
+|---|---|---|---|
+| sbts_final2 (frozen) | 10 | 0.469% | 0.014 pp |
+| sbts_final2, 300 s | 3 | 0.377% | 0.005 pp |
+| dSB 32k alone (no tabu, so also no warm restarts) | 5 | 0.485% | 0.009 pp |
+| sbts_final2 with cold restarts | 5 | 0.476% | 0.015 pp |
+| dSB 4k alone (`sb_final`) | 10 | 0.656% | 0.008 pp |
+
+Paired on (instance, seed): ramp 4k -> 32k (both without tabu) is worth 0.168 +/- 0.008 pp (32k better on
+76/85 pairs); tabu + restarts 0.015 +/- 0.013 pp (12/42/31 pairs better/tied/worse for the ablation); restarts
+alone 0.007 +/- 0.013 pp. **Correction:** the 2026-12-02 statements ("the project's own increment is 0.66% to
+0.47%, via tabu polish and restarts") are wrong in attribution: about 90% of that increment is the longer
+dSB ramp, a setting of the published method. Within a 30 s run the frozen solver does a median of 2 SB
+batches; its result is essentially one 32k-step anneal plus one tabu polish.
+
+### G-set against the strongest published heuristics (PUBLISHED values, not re-run)
+
+BLS (Benlic and Hao 2013, preprint Table 2) and MOH (Ma and Hao 2017, arXiv:1510.09156v1 Table 1), 20 runs each on
+a Xeon E5440, average time to best 786-20,422 s: mean gap 0.273% (BLS, 16 instances; its G72 average is a copy
+of G67 in the source and is excluded) and 0.252% (MOH). Ours on the same 16 instances: 0.456% at 30 s, 0.362%
+at 300 s. Per instance, ours beats the BLS average on 6/16 (30 s) and 7/16 (300 s), the MOH average on 4/17
+and 6/17. By family: ahead of both on the four random graphs at 300 s (0.088% vs 0.306% / 0.198%); behind on
+the eight toroidal +-1 grids (0.521% vs 0.208% / 0.227%) and on G70 (1.178% vs 0.708% / 0.700%).
+Values and sources: `results/gset_published/published_gset_55_81.json`.
+
+**Status against the owner target ("beat SOTA"):** not met on the G-set. The solver beats MQLib BURER2002 and
+HH at equal wall clock and is far faster than BLS/MOH, but its averages are below the published BLS/MOH
+averages overall, and no best-known value was reached.
+
+### TVM: held-out set 3 and the re-measure of sets 1+2 (MEASURED, `compiler_tvm/summarize_v3.py`)
+
+Set 3 (ViT-B/16 and ResNet-18 stride-2 layers) was defined in commit 54b7b12 before any v3 measurement.
+vit_qk was used in the v3 pilot (runs 110358, 111933) and is excluded from the held-out geomean.
+
+| Version | Held-out tasks | Geomean speed vs MS-2000 mean of 3 seeds | vs best MS seed | Wins | Worst | Tuning time ratio |
+|---|---|---|---|---|---|---|
+| v1 | 7 | 0.784x (GSD 1.12) | 0.775x | 0/7 | 0.691x | 116x less |
+| v2 | 7 | 0.759x (GSD 1.32) | 0.750x | 0/7 | 0.521x | 116x less |
+| v3 | 7 | **0.991x** (GSD 1.13) | 0.979x | 2/7 | 0.910x | 39x less |
+
+vit_qk (development task for v3): MS-2000 0.2749 ms mean (seeds 0.181 / 0.323 / 0.320 ms), v3 0.0717 ms
+(3.84x). All outputs correct. Table: `results/tvm_head_to_head/set3/`.
+
+**Correction:** the 2026-12-02 reading "the analytic scheduler reaches 93-98% of MetaSchedule" does not carry
+over to a fresh task set for v1 and v2 (78% and 76% on set 3, mostly the ViT GEMMs); v3 (padding and packing of
+non-contiguous vector operands, measured local search of at most 96 trials) restores 99%.
+
+Re-measure of sets 1+2 with stored MetaSchedule schedules (run 112424, 22 tasks; v3 was designed after seeing
+these sets, so this is a development view): v2 0.980x and v3 0.985x geomean over 19 tasks (excluding the
+pilot tasks bert_qkvo, r50_c3 and the v3 pilot task bert_qk); bert_qk itself improves from 0.688x (v2) to
+0.877x (v3). Table: `results/tvm_head_to_head/set12_v3_remeasure/`.
+
+Analytic-model ablation (run 114926, `compiler_tvm/summarize_ablation.py`): replacing the model by random
+candidates with the same trial budget makes schedules 1.054x slower (geomean over 14 tasks x 3 search seeds;
+per-seed 1.083 / 1.045 / 1.034; model better in 31 of 42 runs). Table: `results/tvm_head_to_head/ablation_v3rand/`.
+
+**Status against the owner target ("beat tuned TVM"):** not met. MetaSchedule with 2000 trials remains faster
+on held-out tasks (v3 0.991x geomean, 2/7 wins). The audit's fairer baseline, MetaSchedule with a pretrained
+(warm) cost model, was not run; it would make the comparison harder for the analytic scheduler, not easier.
+
+### AWS spend (MODEL estimate, `benchmarks/aws_spend.py`, `results/ledger/spend_summary/`)
+
+| Group | Launched | Started | Instance-hours | Estimated USD |
+|---|---|---|---|---|
+| G-set GPU solver | 22 | 22 | 15.5 | 5.90 |
+| MQLib baseline | 4 | 4 | 1.8 | 0.61 |
+| TVM compiler study | 17 | 16 | 26.4 | 9.54 |
+| Ising link | 1 | 1 | 0.1 | 0.02 |
+| Total | 44 | 43 | 43.7 | 16.07 |
+
+(Supersedes the 2026-12-02 figure of 30 runs / USD 11.4, which predated the second batch.) Run-time = ledger
+end (or spot interruption) minus start, plus 5 min boot; spot prices as recorded, on-demand list prices.
+
+### Other findings of the 2026-12-21 pass
+
+- The Amazon Braket tasks of 2026-09-16/18 (bucket `amazon-braket-us-east-1-969739653654`, 30 tasks: SV1, IonQ
+  Forte, QuEra Aquila) belong to CCE-QOS (their task IDs are in CCE-QOS `results/quantum_braket/task_ledger.json`;
+  the circuits are QAOA on chain3/chain5/random11 instances). They are not part of this project.
+- Actions blocked by safety checks on 2026-12-02 (session transcript of the NPU agent): at 05:16 UTC a local
+  16-trial MetaSchedule API probe in the scratchpad was denied by the auto-mode classifier (the agent read the
+  API source instead); at 08:06 UTC a compound command that patched `cloud/entry_gset_gpu.sh`, ran
+  `rm -rf results/aws/20261202-07*-npu-gset/*/`, committed and relaunched the G-set tests was stopped by the
+  built-in wide-removal check. It was re-run without the removal, so the failed-run logs were kept (commit 579c151).
+- Citation corrections: arXiv:2611.20124 (QA-CMIF) is a gesture-recognition paper with no Max-Cut content and
+  must not be cited as G-set prior art; TESB (Commun. Phys. 9:100, 2026) reports G1-G30 and K2000 only; "Goudet
+  et al. 2024" is Goudet, Goeffon, Hao, Comput. Oper. Res. 168:106684 (UBQP island framework), cited only for
+  best-known values.
+
+### Novelty verdict (unchanged in substance)
+
+No new algorithm. The paper's contribution is a clean-protocol measurement with paired ablations and a
+structure-resolved comparison; the GPU kernel and the TVM analytic scheduler are engineering. The one idea of
+our own that was tested (amplitude-guided tabu) is negative.
+
+### Open items that need new compute (not run; estimates at recorded spot prices)
+
+| Item | Cost estimate |
+|---|---|
+| Time-matched BLS / MOH runs on a CPU (17 instances x 10 runs x 300 s on a c7a.4xlarge), if the authors' code can be obtained | about USD 0.3-0.8 |
+| dSB ramps of 64k steps where they fit the budget (n <= 10000), 5 seeds at 60 s | about USD 0.3-0.8 |
+| Remaining G55 / G56 one-hour record seeds (6 each) | about USD 2.4 (spot) to 6.3 (on demand) |
+| MetaSchedule with a pretrained cost model on set 3 (7 tasks x 3 seeds x 2000 trials) | about USD 2.3, plus the cost-model training data |
+| Final re-measurement of r18_ds_1x1s2 on set 3 | about USD 0.1 |

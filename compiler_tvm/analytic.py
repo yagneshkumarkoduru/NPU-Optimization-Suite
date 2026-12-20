@@ -1,4 +1,4 @@
-"""In-house analytic scheduler for CPU tensor contractions (this work).
+"""In-house analytic scheduler for CPU tensor contractions (engineering re-derivation of analytic blocking models: Low et al., TOMS 2016; Roller, OSDI 2022).
 
 Template (same loop structure family as the MetaSchedule CPU multi-level tiling
 rule, so the two methods search comparable spaces and share the TVM code generator):
