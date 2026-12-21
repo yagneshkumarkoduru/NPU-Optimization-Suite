@@ -492,3 +492,83 @@ our own that was tested (amplitude-guided tabu) is negative.
 | Remaining G55 / G56 one-hour record seeds (6 each) | about USD 2.4 (spot) to 6.3 (on demand) |
 | MetaSchedule with a pretrained cost model on set 3 (7 tasks x 3 seeds x 2000 trials) | about USD 2.3, plus the cost-model training data |
 | Final re-measurement of r18_ds_1x1s2 on set 3 | about USD 0.1 |
+
+## 2026-12-21 (night): X-factor analysis (Addenda 2 and 3)
+
+Question: on which measurable axis, if any, is either result genuinely better than the strongest published
+method, compared fairly?
+
+### G-set solver: quality versus time, energy and cost
+
+Script `benchmarks/gset_time_to_target.py`, table `results/gset_aws/time_to_target/summary.md` (MEASURED from the
+committed trajectories; BLS, MOH and Cosm values PUBLISHED).
+
+- Time to the published BLS average: reached by most runs on 7 instances (G55, G56, G58, G59, G60, G61, G63) in a
+  median 12-56 s, against an average BLS time to best of 786-7420 s on one Xeon E5440 core: 44x-618x sooner.
+  Hardware is not matched (2008 CPU core vs 2018 GPU), so this overstates any algorithmic speedup. On the
+  eight toroidal grids and G70 the BLS average is not reached in 300 s.
+- The current state of the art is Cosm (Zick, Shukla, Marakov, arXiv:2605.30355v4, vectorised CPU heuristic,
+  2x Xeon Gold 6544Y, 32 cores): 99%-probability time to the best-known cut 9.46 s (G60), 15.05 s (G61),
+  205.8 s (G64), 2.43 s (G70), with measured CPU-package energy 4.99 / 7.97 / 108.75 / 1.24 kJ; it also reaches
+  the certified optima of G72, G77, G81. Our solver reaches no best-known cut in 300 s (about 21 kJ at the T4's
+  70 W board limit). The simulated bifurcation machine of Goto et al. (2021), as tabulated by Cosm, has higher
+  best cuts than ours on all 7 instances where both are known (by 2 to 88).
+- Dollars: one 30 s solve costs USD 0.0044 on an on-demand T4 (USD 0.526/h), but at a quality below what Cosm
+  reaches in seconds; there is no equal-quality point at which we are cheaper.
+- Scaling with n: one 32k-step anneal takes 12-19 s for n = 5,000-20,000 because the replica count is halved as
+  n doubles; the gap to the best-known cut grows with n on the toroidal family (0.29% G57 to 0.66% G81 at 300 s).
+
+**Verdict: no X factor against the state of the art.** The only advantage is against 2013-era local search on
+older hardware and against MQLib at equal wall clock. The paper now says this in its abstract and results
+(new table "Time to quality").
+
+### Compiler: tuning cost to reach a given schedule speed (new runs, MEASURED)
+
+Runs: pilot `20261221-001806-npu-tvm` (1 task, 1 seed, 128 trials) and `20261221-002440-npu-tvm` (8 set-3 tasks x
+3 seeds x 256 trials), both c7a.4xlarge spot at USD 0.34/h. Warm baseline: MetaSchedule's XGB cost model
+pretrained on 26,400 measured trials sampled from the 66 finished cold tuning databases of task sets 1 and 2
+(same instance type; set 3 never contributes; 227 s of training), then tuned online as usual
+(`compiler_tvm/warm_cost_model.py`, `run_task.py --ms-warm-from`). Analyses: `compiler_tvm/time_to_match.py`,
+`compiler_tvm/pareto_tuning.py`; tables in `results/tvm_head_to_head/{time_to_match_set3,time_to_match_set3_warm,
+set3_warm,pareto_set3}/`, figure `results/tvm_head_to_head/pareto_set3/pareto_set3.png`.
+
+| Held-out set 3 (7 tasks x 3 seeds) | Cold MetaSchedule (default) | Warm MetaSchedule (pretrained XGB) |
+|---|---|---|
+| Trials to match analytic v3 (median) | 256 (124 s) | 32, its first batch (31 s) |
+| Runs never matching v3 | 4 of 21 within 2000 trials | 3 of 21 within 256 trials (all vit_pv) |
+| Geomean time-to-match / v3 tuning time (matched runs) | 6.9x | 1.45x |
+| v3 speed vs MetaSchedule's first batch (about 30 s) | 1.38x | 0.993x |
+| Speed vs cold MS-2000 at about 30 s / 120 s (geomean) | 0.72x / 0.96x | 0.99x / 1.01x |
+
+Analytic v3: 0.99x the speed of cold MS-2000 at a median 23-24 s of tuning.
+
+**Verdict: the tuning-time X factor does not survive a fair baseline.** Against cold MetaSchedule the analytic
+scheduler reaches the same speed about 7x sooner (not the 39x of the earlier tuning-time ratio, which compared
+against the full 2000-trial run). Against MetaSchedule with a cost model pretrained on other workloads of the
+same machine, the first 32-trial batch already matches v3 (0.993x) at about the same time. The remaining
+advantages are narrow: (a) v3 needs no training corpus (the warm model used 66 x 15 min of prior tuning);
+Roller (OSDI 2022) already established construction-based compilation without such data; (b) on vit_pv (attention
+P x V with a non-contiguous operand) v3's operand packing gives 1.22-1.29x over every MetaSchedule schedule, a
+layout effect that ALT (EuroSys 2023) addresses by joint layout and loop search, and it does not generalise
+(bert_qk: v3 0.88x). Memory traffic and cache behaviour of the schedules were not measured: hardware performance
+counters are not exposed on c7a.4xlarge, and estimating them for MetaSchedule's schedules would need TVM locally.
+
+### Decision and recommendation
+
+Neither line has a genuine advantage over the strongest fair baseline on any axis measured (quality, time to
+target, energy, dollars, tuning time). The G-set preprint in `paper/` stays the project's write-up, rewritten to
+state this plainly; **it is not recommended for submission as a research paper, and nothing here supports a
+patent.** What would make it publishable: a new mechanism that beats Cosm's time to target on at least one
+instance family under a matched protocol, or, for the compiler, a schedule-space extension (for example
+analytic layout and packing co-selection) that beats warm MetaSchedule and ALT on a broad attention benchmark.
+
+### Spend of this pass
+
+| Run | Hours | USD |
+|---|---|---|
+| 20261221-001806-npu-tvm (pilot) | 0.08 | 0.06 |
+| 20261221-002440-npu-tvm (warm MetaSchedule, set 3) | 1.05 | 0.38 |
+| Total of this pass (allotment USD 5) | 1.13 | 0.44 |
+
+Project total from the ledger: 46 launches, USD 16.51 (`results/ledger/spend_summary/`). Both instances were
+confirmed terminated with `aws ec2 describe-instances`.
