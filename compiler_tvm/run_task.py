@@ -209,13 +209,13 @@ def run_ours(task, f, shapes, out, pad, target, machine, k, refine, seed, targs,
             "best_cfg": {a: (list(v) if isinstance(v, tuple) else v) for a, v in best[1].items()}}, best[2], best[1]
 
 
-def run_ms(f, target, trials, seed, eq_time, workdir):
+def run_ms(f, target, trials, seed, eq_time, workdir, cost_model="xgb"):
     workdir.mkdir(parents=True, exist_ok=True)
     t0 = time.perf_counter()
     log = TrialLog(t0, eq_time, str(workdir / "trials.jsonl"))
     callbacks = list(ms.MeasureCallback.create("default")) + [log]
     db = ms.tir_integration.tune_tir(f, target, str(workdir), max_trials_global=trials, num_trials_per_iter=64,
-                                     seed=seed, measure_callbacks=callbacks)
+                                     seed=seed, measure_callbacks=callbacks, cost_model=cost_model)
     tune_s = time.perf_counter() - t0
     log.f.close()
     sch = ms.tir_integration.compile_tir(db, f, target)
@@ -280,6 +280,9 @@ def main():
     ap.add_argument("--ours-versions", default="v1", help="comma list of template versions (v1, v2, v3, v3rand)")
     ap.add_argument("--seed", type=int, default=0, help="seed of the in-house search (model search sampling, ablation)")
     ap.add_argument("--ms-db-from", default=None, help="folder <task>/seed<k>/ with finished MetaSchedule databases")
+    ap.add_argument("--ms-warm-from", default=None,
+                    help="folder with finished MetaSchedule databases of OTHER tasks: pretrain the XGB cost model on them")
+    ap.add_argument("--ms-warm-max-per-db", type=int, default=400)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
     names = [t.name for t in TASKS] if args.tasks == "all" else (
@@ -293,6 +296,13 @@ def main():
     target = tvm.target.Target({"kind": "llvm", "mcpu": mcpu, "num-cores": ncores})
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    warm_path = None
+    if args.ms_warm_from:
+        from compiler_tvm import warm_cost_model
+        warm_path = str(out / "warm_xgb.model")
+        if not pathlib.Path(warm_path).exists():
+            info = warm_cost_model.pretrain(args.ms_warm_from, target, warm_path, max_per_db=args.ms_warm_max_per_db)
+            print(f"warm cost model: {info}", flush=True)
     for name in names:
         task = BY_NAME[name]
         path = out / f"{name}.json"
@@ -325,7 +335,12 @@ def main():
                 continue
             if args.ms_trials <= 0:
                 continue  # reuse-only mode and no stored database for this task/seed
-            info, snaps = run_ms(f, target, args.ms_trials, sd, ref_tune, out / "ms" / name / f"seed{sd}")
+            cm = "xgb"
+            if warm_path is not None:
+                from compiler_tvm import warm_cost_model
+                cm = warm_cost_model.load(warm_path)  # fresh copy per seed: seeds stay independent
+            info, snaps = run_ms(f, target, args.ms_trials, sd, ref_tune, out / "ms" / name / f"seed{sd}", cost_model=cm)
+            info["cost_model"] = "warm-xgb" if warm_path is not None else "xgb"
             info["snapshots"] = {k: {kk: vv for kk, vv in v.items() if kk != "mod"} for k, v in snaps.items()}
             ms_info[f"seed{sd}"] = info
             for k, v in snaps.items():
