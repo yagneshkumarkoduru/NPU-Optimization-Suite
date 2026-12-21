@@ -1,0 +1,85 @@
+{
+ "label": "MEASURED",
+ "tasks": [
+  "r18_s2_3x3_14x256to512",
+  "r18_s2_3x3_28x128to256",
+  "r18_s2_3x3_56x64to128",
+  "vit_ffn1_197x3072x768",
+  "vit_ffn2_197x768x3072",
+  "vit_pv_12x197x64x197",
+  "vit_qkvo_197x768x768"
+ ],
+ "cold": [
+  {
+   "trials": 32,
+   "median_time_s": 29.879,
+   "geomean_speed_vs_ms2000": 0.5904262748104097
+  },
+  {
+   "trials": 64,
+   "median_time_s": 30.208,
+   "geomean_speed_vs_ms2000": 0.7164223162829744
+  },
+  {
+   "trials": 128,
+   "median_time_s": 59.333,
+   "geomean_speed_vs_ms2000": 0.8320911732563901
+  },
+  {
+   "trials": 256,
+   "median_time_s": 119.179,
+   "geomean_speed_vs_ms2000": 0.9606961295587964
+  },
+  {
+   "trials": 512,
+   "median_time_s": 238.735,
+   "geomean_speed_vs_ms2000": 0.9742040618245569
+  },
+  {
+   "trials": 1000,
+   "median_time_s": 468.737,
+   "geomean_speed_vs_ms2000": 0.9870039629714877
+  },
+  {
+   "trials": 2000,
+   "median_time_s": 931.192,
+   "geomean_speed_vs_ms2000": 0.9991551126504978
+  }
+ ],
+ "warm": [
+  {
+   "trials": 32,
+   "median_time_s": 30.854,
+   "geomean_speed_vs_ms2000": 0.9839241005137155
+  },
+  {
+   "trials": 64,
+   "median_time_s": 30.854,
+   "geomean_speed_vs_ms2000": 0.9913469493896709
+  },
+  {
+   "trials": 128,
+   "median_time_s": 59.551,
+   "geomean_speed_vs_ms2000": 1.003251323990639
+  },
+  {
+   "trials": 256,
+   "median_time_s": 117.296,
+   "geomean_speed_vs_ms2000": 1.0095767848055286
+  }
+ ],
+ "v3_cold_run": {
+  "median_tune_s": 24.231128435999835,
+  "geomean_speed_vs_ms2000": 0.9909091597980202
+ },
+ "v3_warm_run": {
+  "median_tune_s": 23.291552419000254,
+  "geomean_speed_vs_ms2000": 0.9846254333525919
+ },
+ "warm_pretraining": {
+  "seconds_on_instance": 226.95238372600002,
+  "records": 26400,
+  "databases": 66,
+  "note": "training data = 66 cold MetaSchedule runs of sets 1 and 2 (22 tasks x 3 seeds x 2000 trials, about 15 min each on the same instance type)"
+ }
+}

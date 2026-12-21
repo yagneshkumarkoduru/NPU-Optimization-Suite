@@ -50,7 +50,8 @@ def main():
                         x = json.loads(ln)
                         tt[x["trial"]] = x["t"]
                 match_k = match_t = None
-                for k in SNAPS:
+                kmax = r["metaschedule"][s].get("trials_run") or 2000
+                for k in [k for k in SNAPS if k <= kmax]:
                     e = ev.get(f"ms_{s}_trials_{k}")
                     if e and e["median_s"] <= ours:
                         match_k, match_t = k, tt.get(k)
@@ -61,13 +62,13 @@ def main():
                              "ms_tune_s": r["metaschedule"][s]["tune_s"], "ms_first_batch_s": r["metaschedule"][s]["first_batch_s"],
                              "ms64_ms": ms64 * 1e3 if ms64 else None,
                              "ours_speedup_vs_ms64": (ms64 / ours) if ms64 else None,
-                             "match_trials": match_k, "match_time_s": match_t,
+                             "ms_trials_run": kmax, "match_trials": match_k, "match_time_s": match_t,
                              "match_time_ratio": (match_t / tune) if match_t else None})
     held = [x for x in rows if not x["dev_task"]]
     matched = [x for x in held if x["match_trials"]]
     summ = {"version": a.version, "task_seed_runs": len(held), "tasks": len({x["task"] for x in held}),
-            "ms_matched_within_2000": len(matched),
-            "ms_not_matched_within_2000": len(held) - len(matched),
+            "ms_matched_within_trials_run": len(matched),
+            "ms_not_matched_within_trials_run": len(held) - len(matched),
             "median_match_trials": statistics.median([x["match_trials"] for x in matched]) if matched else None,
             "median_match_time_s": statistics.median([x["match_time_s"] for x in matched if x["match_time_s"]]) if matched else None,
             "median_ours_tune_s": statistics.median([x["ours_tune_s"] for x in held]),
@@ -79,7 +80,7 @@ def main():
     (out / "summary.json").write_text(json.dumps({"label": "MEASURED", "summary": summ, "rows": rows}, indent=1))
     L = ["| Task | MS seed | Ours ms (tune s) | MS @64 trials ms | MS final ms | MS matches ours at trials (s) |", "|---|---|---|---|---|---|"]
     for x in rows:
-        m = f"{x['match_trials']} ({x['match_time_s']:.0f})" if x["match_trials"] and x["match_time_s"] else ("not within 2000" if not x["match_trials"] else str(x["match_trials"]))
+        m = f"{x['match_trials']} ({x['match_time_s']:.0f})" if x["match_trials"] and x["match_time_s"] else (f"not within {x['ms_trials_run']}" if not x["match_trials"] else str(x["match_trials"]))
         L.append(f"| {x['task']}{' (dev)' if x['dev_task'] else ''} | {x['seed']} | {x['ours_ms']:.4f} ({x['ours_tune_s']:.0f}) | "
                  f"{x['ms64_ms']:.4f} | {x['ms_final_ms']:.4f} | {m} |")
     L += ["", "```", json.dumps(summ, indent=1), "```"]

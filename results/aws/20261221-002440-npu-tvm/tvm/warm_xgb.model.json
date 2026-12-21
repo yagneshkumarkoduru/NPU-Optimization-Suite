@@ -1,0 +1,7 @@
+{
+ "databases": 66,
+ "records": 26400,
+ "seconds": 226.95238372600002,
+ "max_per_db": 400,
+ "path": "/opt/run/out/tvm/warm_xgb.model"
+}

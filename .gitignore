@@ -36,3 +36,5 @@ paper/*.bbl
 paper/*.blg
 paper/*.out
 paper/build_*.log
+# pretrained cost-model binaries stay in S3
+results/aws/*/tvm/warm_xgb.model

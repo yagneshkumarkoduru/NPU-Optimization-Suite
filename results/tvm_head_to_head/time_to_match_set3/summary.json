@@ -4,8 +4,8 @@
   "version": "v3",
   "task_seed_runs": 21,
   "tasks": 7,
-  "ms_matched_within_2000": 17,
-  "ms_not_matched_within_2000": 4,
+  "ms_matched_within_trials_run": 17,
+  "ms_not_matched_within_trials_run": 4,
   "median_match_trials": 256,
   "median_match_time_s": 124.153,
   "median_ours_tune_s": 24.231128435999835,
@@ -25,6 +25,7 @@
    "ms_first_batch_s": 30.143973645999722,
    "ms64_ms": 0.09264949519021758,
    "ours_speedup_vs_ms64": 1.4045823584791022,
+   "ms_trials_run": 2000,
    "match_trials": null,
    "match_time_s": null,
    "match_time_ratio": null
@@ -40,6 +41,7 @@
    "ms_first_batch_s": 29.052036371999748,
    "ms64_ms": 0.07240352397148749,
    "ours_speedup_vs_ms64": 1.097649935957857,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 122.854,
    "match_time_ratio": 3.683733727199799
@@ -55,6 +57,7 @@
    "ms_first_batch_s": 30.845194220999474,
    "ms64_ms": 0.09765654710584566,
    "ours_speedup_vs_ms64": 1.4804901308230445,
+   "ms_trials_run": 2000,
    "match_trials": 512,
    "match_time_s": 244.181,
    "match_time_ratio": 7.321680899615595
@@ -70,6 +73,7 @@
    "ms_first_batch_s": 27.51913175699974,
    "ms64_ms": 0.4436602407636038,
    "ours_speedup_vs_ms64": 6.191946100487921,
+   "ms_trials_run": 2000,
    "match_trials": null,
    "match_time_s": null,
    "match_time_ratio": null
@@ -85,6 +89,7 @@
    "ms_first_batch_s": 29.20043094699986,
    "ms64_ms": 0.44768561061946904,
    "ours_speedup_vs_ms64": 6.248126192576287,
+   "ms_trials_run": 2000,
    "match_trials": null,
    "match_time_s": null,
    "match_time_ratio": null
@@ -100,6 +105,7 @@
    "ms_first_batch_s": 28.753956176999964,
    "ms64_ms": 0.3432920582438334,
    "ours_speedup_vs_ms64": 4.791157119945728,
+   "ms_trials_run": 2000,
    "match_trials": null,
    "match_time_s": null,
    "match_time_ratio": null
@@ -115,6 +121,7 @@
    "ms_first_batch_s": 37.046104217999996,
    "ms64_ms": 0.21396142933877052,
    "ours_speedup_vs_ms64": 1.4965561226246709,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 124.733,
    "match_time_ratio": 4.575976105269938
@@ -130,6 +137,7 @@
    "ms_first_batch_s": 26.669529181999906,
    "ms64_ms": 0.2820997246087246,
    "ours_speedup_vs_ms64": 1.9731503540550535,
+   "ms_trials_run": 2000,
    "match_trials": 128,
    "match_time_s": 53.704,
    "match_time_ratio": 1.9701941006583406
@@ -145,6 +153,7 @@
    "ms_first_batch_s": 28.103818202999946,
    "ms64_ms": 0.1441940957142857,
    "ours_speedup_vs_ms64": 1.008567560304849,
+   "ms_trials_run": 2000,
    "match_trials": 128,
    "match_time_s": 53.061,
    "match_time_ratio": 1.946604893025328
@@ -160,6 +169,7 @@
    "ms_first_batch_s": 31.761904637999578,
    "ms64_ms": 0.08043981805698679,
    "ours_speedup_vs_ms64": 1.164920598593336,
+   "ms_trials_run": 2000,
    "match_trials": 2000,
    "match_time_s": 933.098,
    "match_time_ratio": 37.68020388520308
@@ -175,6 +185,7 @@
    "ms_first_batch_s": 29.87867553900014,
    "ms64_ms": 0.08694375789773266,
    "ours_speedup_vs_ms64": 1.2591099400849985,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 115.27,
    "match_time_ratio": 4.654813429937004
@@ -190,6 +201,7 @@
    "ms_first_batch_s": 30.015588860000207,
    "ms64_ms": 0.08097618933426012,
    "ours_speedup_vs_ms64": 1.1726882684424507,
+   "ms_trials_run": 2000,
    "match_trials": 1000,
    "match_time_s": 466.449,
    "match_time_ratio": 18.83606375970058
@@ -205,6 +217,7 @@
    "ms_first_batch_s": 46.14213234499998,
    "ms64_ms": 0.597210124369748,
    "ours_speedup_vs_ms64": 1.0457536438952977,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 162.635,
    "match_time_ratio": 8.073544951965912
@@ -220,6 +233,7 @@
    "ms_first_batch_s": 30.968339962000073,
    "ms64_ms": 1.0918052065217394,
    "ours_speedup_vs_ms64": 1.9118216965074002,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 115.373,
    "match_time_ratio": 5.72735943519638
@@ -235,6 +249,7 @@
    "ms_first_batch_s": 28.653700139999955,
    "ms64_ms": 0.7550432028301887,
    "ours_speedup_vs_ms64": 1.3221295963314772,
+   "ms_trials_run": 2000,
    "match_trials": 128,
    "match_time_s": 85.868,
    "match_time_ratio": 4.262668908509293
@@ -250,6 +265,7 @@
    "ms_first_batch_s": 28.647364065000147,
    "ms64_ms": 0.0678349285452773,
    "ours_speedup_vs_ms64": 1.3130810822663377,
+   "ms_trials_run": 2000,
    "match_trials": null,
    "match_time_s": null,
    "match_time_ratio": null
@@ -265,6 +281,7 @@
    "ms_first_batch_s": 28.955819637999866,
    "ms64_ms": 0.06908531757975808,
    "ours_speedup_vs_ms64": 1.3372848696345827,
+   "ms_trials_run": 2000,
    "match_trials": null,
    "match_time_s": null,
    "match_time_ratio": null
@@ -280,6 +297,7 @@
    "ms_first_batch_s": 29.365241828000762,
    "ms64_ms": 0.06867404676809641,
    "ours_speedup_vs_ms64": 1.3293238982874866,
+   "ms_trials_run": 2000,
    "match_trials": null,
    "match_time_s": null,
    "match_time_ratio": null
@@ -295,6 +313,7 @@
    "ms_first_batch_s": 30.75501984900029,
    "ms64_ms": 0.1073831161971831,
    "ours_speedup_vs_ms64": 1.4095405970235246,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 119.176,
    "match_time_ratio": 7.85620905500235
@@ -310,6 +329,7 @@
    "ms_first_batch_s": 30.208161916000336,
    "ms64_ms": 0.08803770132244262,
    "ours_speedup_vs_ms64": 1.1556073103219344,
+   "ms_trials_run": 2000,
    "match_trials": 1000,
    "match_time_s": 489.784,
    "match_time_ratio": 32.28708377353889
@@ -325,6 +345,7 @@
    "ms_first_batch_s": 29.357830764000028,
    "ms64_ms": 0.09071370462759948,
    "ours_speedup_vs_ms64": 1.1907332726702564,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 150.977,
    "match_time_ratio": 9.952564899787623
@@ -340,6 +361,7 @@
    "ms_first_batch_s": 39.59681879200001,
    "ms64_ms": 0.7743276310679611,
    "ours_speedup_vs_ms64": 1.3306709602820144,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 124.153,
    "match_time_ratio": 5.288022811927214
@@ -355,6 +377,7 @@
    "ms_first_batch_s": 27.701572262000013,
    "ms64_ms": 1.1292530869565218,
    "ours_speedup_vs_ms64": 1.9406052804151817,
+   "ms_trials_run": 2000,
    "match_trials": 256,
    "match_time_s": 110.592,
    "match_time_ratio": 4.7104219698006045
@@ -370,6 +393,7 @@
    "ms_first_batch_s": 27.551579984,
    "ms64_ms": 1.4624765375,
    "ours_speedup_vs_ms64": 2.5132450147245713,
+   "ms_trials_run": 2000,
    "match_trials": 512,
    "match_time_s": 225.254,
    "match_time_ratio": 9.594196599984315
